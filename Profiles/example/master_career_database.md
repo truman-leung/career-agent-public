@@ -1,81 +1,80 @@
-# CASEY MORGAN
+# JORDAN PARK
 
-Toronto, ON | email@example.com | [LinkedIn](https://linkedin.com/in/example-casey)
+Calgary, AB | email@example.com | [LinkedIn](https://linkedin.com/in/example-jordan)
 
 ---
 
 ## CAREER CONTEXT & STRATEGY [INTERNAL - NOT FOR DISTRIBUTION]
 
-**Positioning:** Business analyst and operator moving from regulated service delivery into health tech platform, implementation, and product operations roles.
+**Positioning:** Revenue operations and business systems operator moving from SaaS execution into RevOps systems, business operations, and customer-platform roles.
 
-**Comp target:** $145,000-$165,000 CAD total compensation, with flexibility for a strategic lateral move into a stronger health tech platform role.
+**Comp target:** $115,000-$130,000 CAD total compensation, with flexibility for a strategic move that increases systems scope and process ownership.
 
-**Perception risks to manage:** Can be read as operations-heavy, policy-heavy, or implementation-heavy unless the narrative clearly shows requirements leadership, platform coordination, and metric ownership.
+**Perception risks to manage:** Can be read as CRM-admin-heavy or reporting-heavy unless the narrative clearly shows cross-functional ownership, operating judgment, and measurable process improvement.
 
-**Authenticity principle:** Do not claim direct product manager title ownership, deep software engineering execution, or hands-on clinical practice.
+**Authenticity principle:** Do not claim formal sales leadership, software engineering ownership, or enterprise architecture authority that the evidence does not support.
 
 ## EXECUTIVE SUMMARY LIBRARY
 
-**Option 1 - Health Platform Operations**
+**Option 1 - RevOps Systems and Process Design**
 
-Business analyst with experience translating regulated service workflows into implementation plans, data requirements, and measurable operational improvements. Best fit for health tech platform, product operations, and implementation roles where workflow clarity and execution discipline matter.
+Revenue operations analyst with experience redesigning lead routing, lifecycle stages, quote workflows, and reporting standards for growing SaaS teams. Best fit for RevOps systems, GTM systems, and business operations roles where process quality and clean execution matter.
 
-`[PRIMARY] [HEALTH_TECH] [OPERATIONS]`
+`[PRIMARY] [REVOPS] [SYSTEMS]`
 
-**Option 2 - Implementation and Change Delivery**
+**Option 2 - Customer Lifecycle Operations**
 
-Implementation-oriented operator who can move from process mapping to UAT, cutover planning, training, and adoption support. Best fit for implementation lead or platform rollout roles in regulated environments.
+Operations-focused analyst who can move from onboarding and renewal handoffs to SLA reporting, escalation design, and workflow documentation. Best fit for customer operations or service-platform roles that need structured coordination and measurable improvements.
 
-`[IMPLEMENTATION] [CHANGE] [WORKFLOW]`
+`[CUSTOMER_OPS] [LIFECYCLE] [EXECUTION]`
 
-**Option 3 - Regulatory and Governance Operations**
+**Option 3 - Analytics and Forecasting Support**
 
-Strong fit for health platform or benefits roles that need someone who can connect compliance, governance, reporting, and delivery execution without overstating direct legal or clinical expertise.
+Strong fit for operations roles that need someone who can connect SQL, dashboard design, forecast hygiene, and process adoption without overstating finance or data science depth.
 
-`[REGULATORY] [GOVERNANCE] [RISK]`
+`[ANALYTICS] [REPORTING] [FORECASTING]`
 
-**Option 4 - Data and Workflow Improvement**
+**Option 4 - Business Operations and Automation**
 
-Business analyst who pairs SQL, KPI design, and process redesign with cross-functional facilitation. Best fit for workflow modernization and service-operations roles that need both operational empathy and structured analysis.
+Business systems analyst who pairs systems administration, documentation discipline, and automation design with cross-functional facilitation. Best fit for process improvement and internal tooling roles that need both operational empathy and structured problem-solving.
 
-`[ANALYTICS] [PROCESS] [HEALTH_SYSTEMS]`
+`[AUTOMATION] [OPERATIONS] [IMPROVEMENT]`
 
 ## CORE COMPETENCIES & SKILLS LIBRARY
 
-- Current-state and future-state process mapping for clinical workflow, patient access, claims operations, enrollment, and appeals handling.
-- Requirements leadership for API integration, data mapping, vendor handoffs, UAT planning, and cutover readiness.
-- Governance committee packs, executive briefing notes, RAID logs, action tracking, and audit-response coordination.
-- SQL, dashboard design, service-level metric definitions, trend reporting, and backlog analysis for regulated service teams.
-- Regulatory readiness planning covering privacy impact assessment inputs, policy change implementation, and documented operating controls.
-- Stakeholder facilitation across operations, legal, security, vendor, procurement, and frontline service teams.
-- Business case development, funding request narratives, procurement support, and benefit-realization tracking for modernization programs.
-- Training plans, SOP updates, change management materials, and launch-readiness reviews for new workflows.
+- Salesforce and HubSpot workflow administration covering lead routing, lifecycle stages, data hygiene rules, approval paths, and handoff design.
+- Forecast and pipeline reporting using SQL, spreadsheet modeling, dashboard definitions, and weekly business-review packs.
+- Quote-to-cash and renewal process mapping across sales, finance, legal, customer success, and support teams.
+- UAT coordination, release checklists, issue triage, training materials, and documentation for internal systems changes.
+- KPI design for funnel conversion, SLA adherence, implementation backlog, onboarding cycle time, and renewal risk monitoring.
+- Process audits, exception tracking, root-cause analysis, and playbook updates for recurring operational failures.
+- Cross-functional facilitation with sales, success, support, finance, legal, and systems vendors.
+- Business case support, tooling evaluation, and rollout planning for internal systems improvements.
 
 ## PROFESSIONAL EXPERIENCE
 
-- Northshore Benefits Platform (Senior Business Analyst): Led workflow redesign for prior authorization, claims exception, and enrollment support queues on a health benefits platform, reducing manual touches by 28 percent while keeping audit evidence intact.
-- Northshore Benefits Platform (Senior Business Analyst): Coordinated API integration requirements between the member portal, billing partner, and case management vendor, including field mapping, acceptance criteria, and UAT sign-off.
-- Northshore Benefits Platform (Senior Business Analyst): Built SQL and BI dashboards for turnaround time, appeals volume, provider onboarding, and service-level metrics used in weekly operating reviews.
-- Northshore Benefits Platform (Senior Business Analyst): Prepared regulatory readiness briefs for privacy-rule updates, delegated audit evidence collection, and issue tracking across legal, security, and operations partners.
-- Northshore Benefits Platform (Senior Business Analyst): Ran a weekly governance committee with legal, security, operations, and vendor leads using a risk register, decision log, and dependency tracker.
-- Civic Health Services (Business Analyst): Supported clinical workflow modernization for community-care intake, referrals, eligibility verification, and scheduling across a regional health system program.
-- Civic Health Services (Business Analyst): Drafted funding requests, investment memos, and procurement inputs for a digital health modernization initiative, including budget assumptions, benefit tracking, and implementation milestones.
-- Civic Health Services (Business Analyst): Facilitated workshops with frontline operations, policy teams, and community partners using an equity lens to redesign intake workflows and clarify handoffs.
-- Civic Health Services (Business Analyst): Created training plans, SOP updates, and cutover readiness checklists for three service launches affecting patient access and provider coordination teams.
-- Harbor Public Services (Business Systems Analyst): Managed case management enhancements, vendor scorecards, and data quality remediation for a citizen-facing service platform with strong oversight requirements.
-- Harbor Public Services (Business Systems Analyst): Standardized process metrics and service reporting for 12 regional teams, improving visibility into backlog drivers, rework, and workload spikes.
-- Harbor Public Services (Business Systems Analyst): Supported privacy impact assessments, access reviews, and audit responses for regulated digital services handling sensitive personal information.
+- Pinebrook Software (Senior Revenue Operations Analyst): Redesigned inbound lead routing, assignment rules, and SLA tracking across Salesforce and HubSpot, cutting average first-response time by 22 percent and reducing duplicate ownership disputes.
+- Pinebrook Software (Senior Revenue Operations Analyst): Standardized lifecycle stages, field definitions, and dashboard logic used by sales, customer success, and finance in weekly operating reviews.
+- Pinebrook Software (Senior Revenue Operations Analyst): Built SQL-based reporting for conversion rates, pipeline aging, renewal timing, and attribution cleanup, improving forecast review quality for leadership.
+- Pinebrook Software (Senior Revenue Operations Analyst): Coordinated UAT and rollout planning for quote approval and renewal handoff changes involving RevOps, legal, finance, and account teams.
+- Pinebrook Software (Senior Revenue Operations Analyst): Produced runbooks, training materials, and exception logs that helped regional teams adopt cleaner CRM practices with fewer manual escalations.
+- RouteSignal Logistics Cloud (Business Systems Analyst): Mapped current-state and future-state workflows for dispatch exceptions, customer onboarding, and service-ticket escalation in a logistics software environment.
+- RouteSignal Logistics Cloud (Business Systems Analyst): Partnered with support and implementation teams to tighten queue routing, intake forms, and handoff expectations for high-priority customer issues.
+- RouteSignal Logistics Cloud (Business Systems Analyst): Prepared vendor comparison notes, rollout checklists, and post-launch issue summaries for internal tooling upgrades.
+- HomePro Services (Operations Analyst): Standardized service-level reporting across field operations, call-center scheduling, and technician follow-up processes.
+- HomePro Services (Operations Analyst): Built spreadsheet and BI reporting packs that highlighted backlog drivers, rework causes, and appointment-reschedule patterns for managers.
+- HomePro Services (Operations Analyst): Documented SOP updates and training notes for dispatch and customer-support workflow changes after a booking-system refresh.
 
 ## TECHNICAL PROJECTS & HOME LAB
 
-- Built a synthetic health-tech operations pack with BPMN process maps, RACI charts, and KPI dashboards for a patient access workflow redesign.
-- Created a local-LLM prototype that classifies job descriptions into implementation, workflow, policy, and platform themes using synthetic role data.
-- Designed a mock FHIR-to-analytics mapping exercise to show how operational events translate into reporting fields, QA checks, and reconciliation rules.
-- Produced a reusable UAT evidence template covering defect triage, go-live readiness, training sign-off, and post-launch issue capture.
+- Built a synthetic RevOps sandbox with CRM-style objects, lifecycle-stage definitions, and dashboard mockups to practice pipeline hygiene and reporting design.
+- Created a quote-approval workflow prototype with sample rules, escalation paths, and audit logging for a subscription SaaS use case.
+- Produced reusable UAT and release templates for internal systems changes, including test evidence, sign-off tracking, and rollback notes.
+- Designed a churn-risk scoring exercise using anonymized subscription events to show how operational signals can become reporting inputs.
 
 ## EDUCATION, CERTIFICATIONS & AWARDS
 
-- BBA, Information Systems and Operations - Metro City University
-- Certified Business Analysis Professional (CBAP)
-- Lean Six Sigma Green Belt
-- Continuing education in privacy, health data governance, and service design
+- BCom, Operations and Information Systems - Prairie City University
+- Google Data Analytics Certificate
+- Lean Six Sigma Yellow Belt
+- Continuing education in CRM administration, revenue operations, and process improvement

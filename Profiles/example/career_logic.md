@@ -3,19 +3,19 @@
 > **Document Type:** Agent Configuration File
 > **Consumers:** Curator (Ingestion Agent), Strategist (Reasoning Agent), Orchestrator
 > **Status:** Synthetic Worked Example
-> **Owner:** Casey Morgan
+> **Owner:** Jordan Park
 
 ## 1. Candidate Profile
 
 | Attribute | Value |
 |---|---|
-| Name | Casey Morgan |
-| Current Role | Senior Business Analyst, Service Transformation |
-| Current All-In TC | $138,000 CAD |
-| Location | Toronto, ON |
-| Open to US-Remote | Yes, remote-first only |
+| Name | Jordan Park |
+| Current Role | Senior Revenue Operations Analyst, B2B SaaS |
+| Current All-In TC | $104,000 CAD |
+| Location | Calgary, AB |
+| Open to US-Remote | Yes, if the employer can hire in Canada |
 | Work Authorization | Canadian citizen |
-| Notice Period | 4 weeks |
+| Notice Period | 3 weeks |
 
 ## 2. Compensation Rules
 
@@ -23,23 +23,23 @@
 
 | Rule | Value | Notes |
 |---|---|---|
-| **Base salary floor** | $125,000 CAD | Avoid moving backward on compensation for a lateral BA role. |
-| **Total compensation target** | $155,000 CAD | Target band for health tech platform, implementation, or operations roles. |
-| **USD conversion** | 1.35 CAD/USD | Working assumption for US-listed roles. |
-| **STRATEGIC LATERAL OVERRIDE** | **$130,000-$145,000 TC** | Acceptable for a role that materially strengthens health tech product/platform experience. |
+| **Base salary floor** | $95,000 CAD | Avoid stepping backward for analyst-level or coordinator-heavy roles. |
+| **Total compensation target** | $120,000 CAD | Target band for RevOps manager, GTM systems, or business operations roles. |
+| **USD conversion** | 1.34 CAD/USD | Working assumption for US-listed roles. |
+| **STRATEGIC LATERAL OVERRIDE** | **$105,000-$118,000 TC** | Acceptable if the role materially expands CRM architecture, CPQ, lifecycle automation, or cross-functional systems ownership. |
 
 ## 3. Seniority Rules
 
 ### 3.2 Title Include List
 
-- Senior Business Analyst
-- Lead Business Analyst
-- Business Systems Analyst
-- Product Operations Manager
-- Platform Operations Manager
-- Implementation Lead
-- Regulatory Operations Manager
-- Program Manager
+- Senior Revenue Operations Analyst
+- Revenue Operations Manager
+- Sales Operations Manager
+- GTM Systems Manager
+- Business Operations Manager
+- CRM Manager
+- Customer Operations Manager
+- Process Improvement Manager
 
 ### 3.3 Title Exclude List
 
@@ -47,6 +47,8 @@
 - Junior
 - Intern
 - Co-op
+- SDR
+- BDR
 - Account Executive
 - Director
 - VP
@@ -56,55 +58,63 @@
 
 ### 5.2 Company-to-Tier Mapping
 
-**Tier 1A - Health Tech Platforms:**
+**Tier 1A - B2B SaaS Workflow and Revenue Platforms:**
 
 | Company | Career Page URL | ATS Platform | Notes |
 |---|---|---|---|
-| Helix Health Cloud | `https://careers.example.com/helix-health-cloud` | Greenhouse | Workflow, implementation, and platform operations target. |
-| Cedar Path Health | `https://careers.example.com/cedar-path-health` | Lever | Strong fit when role combines operations and product execution. |
+| Northline Workflow | `https://careers.example.com/northline-workflow` | Greenhouse | Strong fit for CRM, routing, and lifecycle automation roles. |
+| HarborStack | `https://careers.example.com/harborstack` | Lever | Good fit when the role blends analytics, RevOps, and systems ownership. |
 
-**Tier 1B - Public Service and Regulated Delivery:**
+**Tier 1B - Field Service, Logistics, and Customer Delivery Platforms:**
 
 | Company | Career Page URL | ATS Platform | Notes |
 |---|---|---|---|
-| Civic Health Services | `https://careers.example.com/civic-health-services` | Workday | Good fit for implementation and health-system modernization roles. |
-| Meridian Benefits Exchange | `https://careers.example.com/meridian-benefits-exchange` | Ashby | Good fit for regulated workflow and reporting work. |
+| RouteSignal | `https://careers.example.com/routesignal` | Workday | Good fit for process, dispatch, and service-ops systems roles. |
+| ParcelGrid | `https://careers.example.com/parcelgrid` | Ashby | Strong fit for customer lifecycle and exception-management operations. |
+
+**Tier 2 - Marketplace and Subscription Businesses:**
+
+| Company | Career Page URL | ATS Platform | Notes |
+|---|---|---|---|
+| BrightCart | `https://careers.example.com/brightcart` | Greenhouse | Good fit for funnel operations and renewal process ownership. |
+| LoftLane | `https://careers.example.com/loftlane` | Lever | Good fit for growth operations and internal systems roles. |
 
 ## 6. Domain Exclusion List
 
-- Pure sales roles
-- Revenue-only roles without workflow or platform ownership
+- Pure quota-carrying sales roles
+- Agency or consulting roles with no internal systems ownership
 - Gambling, crypto, payday lending, or predatory lending
-- Roles requiring direct clinical licensure
+- Roles requiring deep software engineering execution as the primary job
+- Roles centered on outbound prospecting, SDR management, or commission-heavy compensation
 
 ## 9. LinkedIn Search Configuration
 
 | Parameter | Values |
 |---|---|
-| **Keywords** | "Senior Business Analyst", "Lead Business Analyst", "Implementation Lead", "Product Operations Manager", "Regulatory Operations Manager", "HealthTech Business Analyst" |
-| **Locations** | Toronto / Canada |
+| **Keywords** | "Revenue Operations Manager", "Senior Revenue Operations Analyst", "Sales Operations Manager", "GTM Systems Manager", "CRM Manager", "Business Operations Manager" |
+| **Locations** | Calgary / Canada / Remote |
 | **Recency** | `r604800` |
 | **Seniority** | `4`, `5` |
 | **Job type** | `F` |
 
 ## 10. Source Priority Order
 
-1. Direct health tech company career pages
+1. Direct B2B SaaS and workflow-platform career pages
 2. LinkedIn
-3. Public-sector digital health and benefits modernization postings
+3. Marketplace, logistics, and customer-platform postings
 
 ## 14. Machine-Parseable L0 Rules
 
 ```json
 {
-  "comp_floor_cad": 125000,
-  "tc_target_cad": 155000,
-  "usd_to_cad_rate": 1.35,
-  "lateral_range_cad": [130000, 145000],
-  "lateral_eligible_tiers": ["1A", "1B", "1C", "2"],
+  "comp_floor_cad": 95000,
+  "tc_target_cad": 120000,
+  "usd_to_cad_rate": 1.34,
+  "lateral_range_cad": [105000, 118000],
+  "lateral_eligible_tiers": ["1A", "1B", "2"],
   "fintech_tier": "2",
-  "title_exclude": ["Director", "VP", "Vice President", "Chief", "Head of", "Junior", "Associate", "Intern", "Co-op", "Entry Level", "Account Executive"],
-  "title_include": ["Business Analyst", "Business Systems Analyst", "Implementation Lead", "Product Operations", "Platform Operations", "Regulatory Operations", "Program Manager"],
+  "title_exclude": ["Director", "VP", "Vice President", "Chief", "Head of", "Junior", "Associate", "Intern", "Co-op", "Entry Level", "SDR", "BDR", "Account Executive"],
+  "title_include": ["Revenue Operations", "Sales Operations", "GTM Systems", "Business Operations", "CRM Manager", "Customer Operations"],
   "seniority_include": ["Senior", "Lead", "Principal", "Manager"],
   "domain_exclude_keywords": ["gambling", "casino", "crypto", "blockchain", "cryptocurrency", "tobacco", "vaping", "adult content", "pornography", "mlm", "multi-level marketing", "payday lending", "predatory lending"],
   "location_exclude_onsite_outside": "CA",
