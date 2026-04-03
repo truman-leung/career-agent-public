@@ -1,0 +1,441 @@
+{
+  "schema_version": "2.0",
+  "batch_type": "filtered_batch_v2",
+  "run": {
+    "date": "2026-04-03",
+    "generated_at": "2026-04-03T00:00:00Z",
+    "source_files": [
+      "examples/demo/example_filtered_batch_v2.json"
+    ],
+    "profile_slug": "example",
+    "profile_display_name": "Casey Morgan",
+    "batch_hash": "synthetic-public-demo"
+  },
+  "records": [
+    {
+      "record_id": "demo-rec-1",
+      "source_metadata": {
+        "source": "LinkedIn",
+        "ingested_at": "2026-04-03T07:00:00Z",
+        "curator_version": "1.4",
+        "session_id": "public-demo-1",
+        "source_url": "https://example.com/jobs/northshore-care-ops",
+        "ingestion_mode": "scheduled",
+        "tier": "1A",
+        "discovery_source": "linkedin",
+        "priority": true
+      },
+      "job": {
+        "external_id": "northshore-care-ops",
+        "title": "Senior Business Analyst, Care Operations Platform",
+        "company": "Northshore Health Platform",
+        "location": "Toronto, ON",
+        "location_type": "hybrid",
+        "country": "CA",
+        "hires_canadians_signal": "explicit",
+        "posted_date": "2026-04-02T00:00:00Z",
+        "salary_min": 130000,
+        "salary_max": 155000,
+        "salary_currency": "CAD",
+        "salary_source": "explicit",
+        "comp_signals": [
+          "base salary listed"
+        ],
+        "seniority_signals": [
+          "senior"
+        ],
+        "security_clearance": null,
+        "application_type": "external",
+        "is_promoted": false,
+        "recruiter_name": null,
+        "hiring_manager_name": null,
+        "job_url": "https://example.com/jobs/northshore-care-ops",
+        "raw_description": "Own current-state and future-state workflow mapping for a health benefits platform supporting patient access, claims, enrollment, and appeals operations. Partner with engineering and vendor teams on API integration requirements, data mapping, UAT, and cutover readiness. Build SQL-driven service-level reporting and present KPI trends to the governance committee. Support privacy impact assessments, audit evidence, and operational rollout planning in a regulated health environment.",
+        "raw_description_source": "synthetic_fixture",
+        "raw_description_chars": 515,
+        "raw_description_capture_notes": "synthetic-public-demo"
+      },
+      "l0": {
+        "result": "PASS",
+        "flags": [],
+        "flag_details": [],
+        "fail_reason": null,
+        "fail_detail": null,
+        "filtered_at": "2026-04-03T07:05:00Z"
+      },
+      "evaluation": {
+        "status": "pending",
+        "evaluated_at": null,
+        "strategist_model": null,
+        "career_alignment": null,
+        "summary": null,
+        "match_score": null,
+        "matched_competencies": [],
+        "gap_analysis": [],
+        "skill_bridge": null,
+        "compensation_estimate": null,
+        "strategic_score": null,
+        "raw_strategic_score": null,
+        "strategic_score_breakdown": {},
+        "cap_signals": {
+          "missing_core_domain_production_experience": false,
+          "weighted_hard_gap_count": 0,
+          "missing_specific_years_requirement_with_zero_direct_evidence": false
+        },
+        "applied_caps": [],
+        "rank": null,
+        "action_item": null,
+        "apply_recommendation": null,
+        "executive_summary_option": null
+      },
+      "artifacts": {
+        "legacy_format": "synthetic_demo",
+        "source_path": "examples/demo/example_filtered_batch_v2.json",
+        "record_hash": "demo-rec-1",
+        "ingestion_validation": null,
+        "identity": null,
+        "capture": null
+      }
+    },
+    {
+      "record_id": "demo-rec-1b",
+      "source_metadata": {
+        "source": "CareerPage",
+        "ingested_at": "2026-04-03T07:08:00Z",
+        "curator_version": "1.4",
+        "session_id": "public-demo-2",
+        "source_url": "https://example.com/jobs/northshore-care-ops",
+        "ingestion_mode": "scheduled",
+        "tier": "1A",
+        "discovery_source": "career_page",
+        "priority": false
+      },
+      "job": {
+        "external_id": "northshore-care-ops",
+        "title": "Senior Business Analyst, Care Operations Platform",
+        "company": "Northshore Health Platform",
+        "location": "Toronto, ON",
+        "location_type": "hybrid",
+        "country": "CA",
+        "hires_canadians_signal": "explicit",
+        "posted_date": "2026-04-02T00:00:00Z",
+        "salary_min": 130000,
+        "salary_max": 155000,
+        "salary_currency": "CAD",
+        "salary_source": "explicit",
+        "comp_signals": [
+          "base salary listed"
+        ],
+        "seniority_signals": [
+          "senior"
+        ],
+        "security_clearance": null,
+        "application_type": "external",
+        "is_promoted": false,
+        "recruiter_name": null,
+        "hiring_manager_name": null,
+        "job_url": "https://example.com/jobs/northshore-care-ops",
+        "raw_description": "Lead workflow redesign for patient access and claims support teams. Translate business requirements into platform backlog items, API requirements, and operational reporting. Coordinate legal, security, and operations stakeholders through governance checkpoints and rollout planning.",
+        "raw_description_source": "synthetic_fixture",
+        "raw_description_chars": 307,
+        "raw_description_capture_notes": "synthetic-public-demo"
+      },
+      "l0": {
+        "result": "PASS",
+        "flags": [],
+        "flag_details": [],
+        "fail_reason": null,
+        "fail_detail": null,
+        "filtered_at": "2026-04-03T07:09:00Z"
+      },
+      "evaluation": {
+        "status": "pending",
+        "evaluated_at": null,
+        "strategist_model": null,
+        "career_alignment": null,
+        "summary": null,
+        "match_score": null,
+        "matched_competencies": [],
+        "gap_analysis": [],
+        "skill_bridge": null,
+        "compensation_estimate": null,
+        "strategic_score": null,
+        "raw_strategic_score": null,
+        "strategic_score_breakdown": {},
+        "cap_signals": {
+          "missing_core_domain_production_experience": false,
+          "weighted_hard_gap_count": 0,
+          "missing_specific_years_requirement_with_zero_direct_evidence": false
+        },
+        "applied_caps": [],
+        "rank": null,
+        "action_item": null,
+        "apply_recommendation": null,
+        "executive_summary_option": null
+      },
+      "artifacts": {
+        "legacy_format": "synthetic_demo",
+        "source_path": "examples/demo/example_filtered_batch_v2.json",
+        "record_hash": "demo-rec-1b",
+        "ingestion_validation": null,
+        "identity": null,
+        "capture": null
+      }
+    },
+    {
+      "record_id": "demo-rec-2",
+      "source_metadata": {
+        "source": "LinkedIn",
+        "ingested_at": "2026-04-03T08:00:00Z",
+        "curator_version": "1.4",
+        "session_id": "public-demo-3",
+        "source_url": "https://example.com/jobs/civic-clinical-implementation",
+        "ingestion_mode": "scheduled",
+        "tier": "1B",
+        "discovery_source": "linkedin",
+        "priority": false
+      },
+      "job": {
+        "external_id": "civic-clinical-implementation",
+        "title": "Implementation Lead, Clinical Workflow Modernization",
+        "company": "Civic Health Services",
+        "location": "Canada Remote",
+        "location_type": "remote",
+        "country": "CA",
+        "hires_canadians_signal": "explicit",
+        "posted_date": "2026-04-01T00:00:00Z",
+        "salary_min": 128000,
+        "salary_max": 148000,
+        "salary_currency": "CAD",
+        "salary_source": "estimated",
+        "comp_signals": [
+          "salary estimated"
+        ],
+        "seniority_signals": [
+          "lead"
+        ],
+        "security_clearance": null,
+        "application_type": "external",
+        "is_promoted": false,
+        "recruiter_name": null,
+        "hiring_manager_name": null,
+        "job_url": "https://example.com/jobs/civic-clinical-implementation",
+        "raw_description": "Drive implementation planning for community-care referral and scheduling workflows across a regional health system. Lead process mapping, training plans, cutover readiness, and stakeholder workshops with frontline operations and policy teams. Support funding requests, procurement inputs, and benefit-realization tracking for modernization projects. Build launch metrics and issue tracking for executive steering committee reviews.",
+        "raw_description_source": "synthetic_fixture",
+        "raw_description_chars": 443,
+        "raw_description_capture_notes": "synthetic-public-demo"
+      },
+      "l0": {
+        "result": "FLAG",
+        "flags": [
+          "salary_estimated"
+        ],
+        "flag_details": [
+          "Compensation inferred from comparable public postings."
+        ],
+        "fail_reason": null,
+        "fail_detail": null,
+        "filtered_at": "2026-04-03T08:04:00Z"
+      },
+      "evaluation": {
+        "status": "pending",
+        "evaluated_at": null,
+        "strategist_model": null,
+        "career_alignment": null,
+        "summary": null,
+        "match_score": null,
+        "matched_competencies": [],
+        "gap_analysis": [],
+        "skill_bridge": null,
+        "compensation_estimate": null,
+        "strategic_score": null,
+        "raw_strategic_score": null,
+        "strategic_score_breakdown": {},
+        "cap_signals": {
+          "missing_core_domain_production_experience": false,
+          "weighted_hard_gap_count": 0,
+          "missing_specific_years_requirement_with_zero_direct_evidence": false
+        },
+        "applied_caps": [],
+        "rank": null,
+        "action_item": null,
+        "apply_recommendation": null,
+        "executive_summary_option": null
+      },
+      "artifacts": {
+        "legacy_format": "synthetic_demo",
+        "source_path": "examples/demo/example_filtered_batch_v2.json",
+        "record_hash": "demo-rec-2",
+        "ingestion_validation": null,
+        "identity": null,
+        "capture": null
+      }
+    },
+    {
+      "record_id": "demo-rec-3",
+      "source_metadata": {
+        "source": "CareerPage",
+        "ingested_at": "2026-04-03T09:00:00Z",
+        "curator_version": "1.4",
+        "session_id": "public-demo-4",
+        "source_url": "https://example.com/jobs/clearpath-regulatory-ops",
+        "ingestion_mode": "scheduled",
+        "tier": "1B",
+        "discovery_source": "career_page",
+        "priority": false
+      },
+      "job": {
+        "external_id": "clearpath-regulatory-ops",
+        "title": "Regulatory Operations Manager, Health Platform",
+        "company": "Clearpath Benefits Exchange",
+        "location": "Toronto, ON",
+        "location_type": "hybrid",
+        "country": "CA",
+        "hires_canadians_signal": "explicit",
+        "posted_date": "2026-03-31T00:00:00Z",
+        "salary_min": 135000,
+        "salary_max": 160000,
+        "salary_currency": "CAD",
+        "salary_source": "explicit",
+        "comp_signals": [
+          "base salary listed"
+        ],
+        "seniority_signals": [
+          "manager"
+        ],
+        "security_clearance": null,
+        "application_type": "external",
+        "is_promoted": false,
+        "recruiter_name": null,
+        "hiring_manager_name": null,
+        "job_url": "https://example.com/jobs/clearpath-regulatory-ops",
+        "raw_description": "Own regulatory readiness and operating controls for a health platform supporting member services and claims operations. Prepare executive briefing notes, governance committee updates, privacy impact assessment inputs, and audit evidence packages. Partner with product, legal, and operations teams on policy changes, reporting metrics, and implementation sequencing.",
+        "raw_description_source": "synthetic_fixture",
+        "raw_description_chars": 396,
+        "raw_description_capture_notes": "synthetic-public-demo"
+      },
+      "l0": {
+        "result": "PASS",
+        "flags": [],
+        "flag_details": [],
+        "fail_reason": null,
+        "fail_detail": null,
+        "filtered_at": "2026-04-03T09:03:00Z"
+      },
+      "evaluation": {
+        "status": "pending",
+        "evaluated_at": null,
+        "strategist_model": null,
+        "career_alignment": null,
+        "summary": null,
+        "match_score": null,
+        "matched_competencies": [],
+        "gap_analysis": [],
+        "skill_bridge": null,
+        "compensation_estimate": null,
+        "strategic_score": null,
+        "raw_strategic_score": null,
+        "strategic_score_breakdown": {},
+        "cap_signals": {
+          "missing_core_domain_production_experience": false,
+          "weighted_hard_gap_count": 0,
+          "missing_specific_years_requirement_with_zero_direct_evidence": false
+        },
+        "applied_caps": [],
+        "rank": null,
+        "action_item": null,
+        "apply_recommendation": null,
+        "executive_summary_option": null
+      },
+      "artifacts": {
+        "legacy_format": "synthetic_demo",
+        "source_path": "examples/demo/example_filtered_batch_v2.json",
+        "record_hash": "demo-rec-3",
+        "ingestion_validation": null,
+        "identity": null,
+        "capture": null
+      }
+    },
+    {
+      "record_id": "demo-rec-4",
+      "source_metadata": {
+        "source": "LinkedIn",
+        "ingested_at": "2026-04-03T10:00:00Z",
+        "curator_version": "1.4",
+        "session_id": "public-demo-5",
+        "source_url": "https://example.com/jobs/velocity-revenue-sales",
+        "ingestion_mode": "scheduled",
+        "tier": "unlisted",
+        "discovery_source": "linkedin",
+        "priority": false
+      },
+      "job": {
+        "external_id": "velocity-revenue-sales",
+        "title": "Account Executive, Revenue Outsourcing",
+        "company": "Velocity Revenue Partners",
+        "location": "Chicago, IL",
+        "location_type": "onsite",
+        "country": "US",
+        "hires_canadians_signal": "unknown",
+        "posted_date": "2026-04-01T00:00:00Z",
+        "salary_min": 90000,
+        "salary_max": 120000,
+        "salary_currency": "USD",
+        "salary_source": "explicit",
+        "comp_signals": [],
+        "seniority_signals": [],
+        "security_clearance": null,
+        "application_type": "external",
+        "is_promoted": false,
+        "recruiter_name": null,
+        "hiring_manager_name": null,
+        "job_url": "https://example.com/jobs/velocity-revenue-sales",
+        "raw_description": "Own pipeline creation and outbound sales motions for revenue-cycle outsourcing services.",
+        "raw_description_source": "synthetic_fixture",
+        "raw_description_chars": 86,
+        "raw_description_capture_notes": "synthetic-public-demo"
+      },
+      "l0": {
+        "result": "FAIL",
+        "flags": [],
+        "flag_details": [],
+        "fail_reason": "TITLE_EXCLUDE",
+        "fail_detail": "Sales-focused title outside target path.",
+        "filtered_at": "2026-04-03T10:02:00Z"
+      },
+      "evaluation": {
+        "status": "pending",
+        "evaluated_at": null,
+        "strategist_model": null,
+        "career_alignment": null,
+        "summary": null,
+        "match_score": null,
+        "matched_competencies": [],
+        "gap_analysis": [],
+        "skill_bridge": null,
+        "compensation_estimate": null,
+        "strategic_score": null,
+        "raw_strategic_score": null,
+        "strategic_score_breakdown": {},
+        "cap_signals": {
+          "missing_core_domain_production_experience": false,
+          "weighted_hard_gap_count": 0,
+          "missing_specific_years_requirement_with_zero_direct_evidence": false
+        },
+        "applied_caps": [],
+        "rank": null,
+        "action_item": null,
+        "apply_recommendation": null,
+        "executive_summary_option": null
+      },
+      "artifacts": {
+        "legacy_format": "synthetic_demo",
+        "source_path": "examples/demo/example_filtered_batch_v2.json",
+        "record_hash": "demo-rec-4",
+        "ingestion_validation": null,
+        "identity": null,
+        "capture": null
+      }
+    }
+  ]
+}

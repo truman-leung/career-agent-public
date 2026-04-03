@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+    Career-Fit Engine — Daily Orchestrator Schedule
+    ================================================
+    Fires daily at 06:00 ET. The orchestrator applies its own
+    randomized delay (0–120min) per Curator PRD OQ-9.
+
+    Install:
+      cp com.example.career-agent.plist ~/Library/LaunchAgents/
+      launchctl load ~/Library/LaunchAgents/com.example.career-agent.plist
+
+    Uninstall:
+      launchctl unload ~/Library/LaunchAgents/com.example.career-agent.plist
+
+    Manual trigger:
+      launchctl start com.example.career-agent
+
+    Logs:
+      tail -f "/path/to/career-agent/logs/$(date +%Y-%m-%d)_run.log"
+    -->
+
+    <key>Label</key>
+    <string>com.example.career-agent</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/env</string>
+        <string>python3</string>
+        <string>/path/to/career-agent/Orchestrator/orchestrator.py</string>
+        <string>--scheduled</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/path/to/career-agent</string>
+
+    <!-- Daily at 06:00 — orchestrator adds 0–120min random delay -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>6</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/path/to/career-agent/logs/launchd_stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/path/to/career-agent/logs/launchd_stderr.log</string>
+
+    <key>KeepAlive</key>
+    <false/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin</string>
+    </dict>
+</dict>
+</plist>

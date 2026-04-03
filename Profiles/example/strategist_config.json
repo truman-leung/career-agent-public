@@ -1,0 +1,102 @@
+{
+  "known_gaps": [
+    "No formal product manager title ownership yet; strongest proof is business analysis, implementation, and operations delivery.",
+    "No deep hands-on software engineering execution; technical work is requirements, integration coordination, data mapping, and testing.",
+    "No direct clinical licensure or bedside care experience; only workflow and operational exposure to health system processes.",
+    "No people-management tenure for director-level roles."
+  ],
+  "tag_aliases": {
+    "health_regulatory_policy": {
+      "phrases": [
+        "clinical workflow",
+        "health benefits platform",
+        "health system",
+        "patient access",
+        "privacy impact assessment",
+        "regulatory readiness"
+      ],
+      "tokens": [
+        "clinical",
+        "claims",
+        "health",
+        "payer",
+        "provider",
+        "regulatory"
+      ]
+    },
+    "public_sector_budget_investment": {
+      "phrases": [
+        "benefit realization",
+        "business case",
+        "funding request",
+        "investment memo",
+        "procurement inputs"
+      ],
+      "tokens": [
+        "budget",
+        "funding",
+        "procurement"
+      ]
+    },
+    "governance_accountability_oversight": {
+      "phrases": [
+        "audit response",
+        "decision log",
+        "executive briefing",
+        "governance committee",
+        "risk register"
+      ],
+      "tokens": [
+        "audit",
+        "governance",
+        "oversight"
+      ]
+    },
+    "stakeholder_engagement_equity": {
+      "phrases": [
+        "change management",
+        "community partners",
+        "equity lens",
+        "frontline operations",
+        "training plans"
+      ],
+      "tokens": [
+        "adoption",
+        "facilitation",
+        "stakeholder"
+      ]
+    },
+    "workflow_process_improvement": {
+      "phrases": [
+        "current-state",
+        "future-state",
+        "process mapping",
+        "workflow redesign"
+      ],
+      "tokens": [
+        "bpmn",
+        "process",
+        "workflow"
+      ]
+    }
+  },
+  "phrase_aliases": {
+    "case management vendor": "platform_api_developer",
+    "patient access": "health_regulatory_policy",
+    "service-level metrics": "analytics_experimentation",
+    "sql and bi dashboards": "analytics_experimentation",
+    "training sign-off": "stakeholder_engagement_equity"
+  },
+  "core_evidence_family_priority": [
+    "health_regulatory_policy",
+    "public_sector_budget_investment",
+    "governance_accountability_oversight",
+    "analytics_experimentation",
+    "platform_api_developer"
+  ],
+  "selector_notes": [
+    "Bias toward evidence that shows Casey can bridge workflow operations, structured analysis, and regulated delivery.",
+    "Do not over-credit product strategy or engineering ownership beyond what the evidence cards directly prove.",
+    "Prefer evidence that names measurable workflow improvement, governance discipline, or implementation execution."
+  ]
+}
