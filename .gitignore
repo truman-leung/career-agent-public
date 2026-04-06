@@ -1,0 +1,27 @@
+.DS_Store
+__pycache__/
+.pytest_cache/
+.vscode/
+.claude/
+
+# Local virtual environments and everything beneath them
+venv/
+venv/**
+**/venv/
+**/venv/**
+.venv/
+.venv/**
+**/.venv/
+**/.venv/**
+.venv-curator/
+.venv-curator/**
+**/.venv-curator/
+**/.venv-curator/**
+
+# Runtime artifacts and generated pipeline state
+data/**
+logs/**
+
+# Keep source-controlled profile templates and docs
+!data/.gitkeep
+!logs/.gitkeep

@@ -1,0 +1,57 @@
+[
+  {
+    "metadata": {
+      "source": "LinkedIn",
+      "ingested_at": "2026-04-03T07:00:00Z",
+      "evaluated_at": "2026-04-03T09:15:00Z",
+      "strategist_model": "fixture/model",
+      "curator_record_id": "demo-rec-1"
+    },
+    "job_details": {
+      "id": "demo-rec-1",
+      "title": "Senior Business Analyst, Care Operations Platform",
+      "company": "Northshore Health Platform",
+      "location": "Toronto, ON",
+      "location_type": "hybrid",
+      "country": "CA",
+      "hires_canadians_signal": "explicit",
+      "posted_date": "2026-04-02T00:00:00Z",
+      "salary_estimate": {
+        "currency": "CAD",
+        "min": 130000,
+        "max": 155000
+      }
+    },
+    "strategist_evaluation": {
+      "l0_result": "PASS",
+      "l0_flags": [],
+      "career_alignment": "HIGH",
+      "summary": "Strong fit for health-platform workflow modernization work.",
+      "match_score": 0.82,
+      "matched_competencies": [
+        {
+          "requirement": "Workflow modernization in regulated health environments",
+          "category": "domain",
+          "score": 0.8,
+          "evidence": "Led health-platform operational reporting and integration work.",
+          "gap": "No direct payer-claims ownership."
+        }
+      ],
+      "gap_analysis": [
+        "Limited direct claims-adjudication ownership."
+      ],
+      "skill_bridge": null,
+      "strategic_score": 0.78,
+      "strategic_score_breakdown": {
+        "domain_fit": 0.8,
+        "comp_alignment": 0.75,
+        "career_trajectory": 0.8,
+        "win_probability": 0.77
+      },
+      "ranking": 1,
+      "action_item": "Apply with a workflow-modernization narrative.",
+      "apply_recommendation": "APPLY",
+      "executive_summary_option": null
+    }
+  }
+]

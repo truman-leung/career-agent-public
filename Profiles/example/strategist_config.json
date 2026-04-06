@@ -1,0 +1,103 @@
+{
+  "known_gaps": [
+    "No quota-carrying sales leadership background; strongest proof is systems ownership, process design, and operational analysis.",
+    "No deep hands-on software engineering execution; technical work is systems administration, reporting, workflow configuration, and testing.",
+    "No executive-level people-management tenure for director roles."
+  ],
+  "tag_aliases": {
+    "revops_systems": {
+      "phrases": [
+        "crm administration",
+        "field definitions",
+        "gtm systems",
+        "lead routing",
+        "salesforce",
+        "hubspot"
+      ],
+      "tokens": [
+        "crm",
+        "cpq",
+        "revops",
+        "routing",
+        "salesforce",
+        "systems"
+      ]
+    },
+    "customer_lifecycle_ops": {
+      "phrases": [
+        "customer onboarding",
+        "renewal handoff",
+        "service level",
+        "support escalation",
+        "implementation backlog"
+      ],
+      "tokens": [
+        "onboarding",
+        "renewal",
+        "retention"
+      ]
+    },
+    "analytics_experimentation": {
+      "phrases": [
+        "dashboard logic",
+        "forecast review",
+        "pipeline aging",
+        "sql reporting",
+        "weekly operating reviews"
+      ],
+      "tokens": [
+        "dashboard",
+        "forecast",
+        "reporting",
+        "sql"
+      ]
+    },
+    "process_automation": {
+      "phrases": [
+        "approval workflow",
+        "automation design",
+        "playbook updates",
+        "quote approval",
+        "workflow prototype"
+      ],
+      "tokens": [
+        "automation",
+        "playbook",
+        "workflow"
+      ]
+    },
+    "cross_functional_delivery": {
+      "phrases": [
+        "rollout planning",
+        "stakeholder alignment",
+        "training materials",
+        "uat coordination",
+        "vendor comparison"
+      ],
+      "tokens": [
+        "delivery",
+        "rollout",
+        "uat"
+      ]
+    }
+  },
+  "phrase_aliases": {
+    "crm hygiene": "revops_systems",
+    "renewal timing": "customer_lifecycle_ops",
+    "weekly business review": "analytics_experimentation",
+    "quote approval": "process_automation",
+    "training notes": "cross_functional_delivery"
+  },
+  "core_evidence_family_priority": [
+    "revops_systems",
+    "customer_lifecycle_ops",
+    "analytics_experimentation",
+    "process_automation",
+    "cross_functional_delivery"
+  ],
+  "selector_notes": [
+    "Bias toward evidence that shows Jordan can bridge systems ownership, process clarity, and operational execution.",
+    "Do not over-credit direct sales leadership or software engineering ownership beyond what the evidence cards directly prove.",
+    "Prefer evidence that names measurable workflow improvement, reporting discipline, or cross-functional rollout execution."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "known_gaps": [],
+  "tag_aliases": {},
+  "phrase_aliases": {},
+  "core_evidence_family_priority": [
+    "identity_security",
+    "risk_compliance_fraud",
+    "fintech_banking_payments",
+    "platform_api_developer",
+    "analytics_experimentation"
+  ],
+  "selector_notes": [
+    "Starter profile only. Replace with candidate-specific gaps and alias extensions after review."
+  ]
+}
