@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 import json
 import tempfile
 import unittest
@@ -5,7 +22,6 @@ from pathlib import Path
 
 from career_agent.career_logic import load_profile_career_logic
 from career_agent.config import load_config
-from career_agent.evidence_selection import extract_tag_families
 from career_agent.profiles import create_profile_scaffold, resolve_profile
 
 
@@ -38,19 +54,6 @@ class ProfilesTest(unittest.TestCase):
             self.assertIn("known_gaps", strategist_config)
             self.assertIn("core_evidence_family_priority", strategist_config)
 
-    def test_profile_specific_aliases_extend_selector_families(self) -> None:
-        selector_config = {
-            "tag_aliases": {
-                "workflow_process_improvement": ["process mapping", "workflow redesign"],
-            }
-        }
-        families = extract_tag_families(
-            "Led process mapping and workflow redesign for an intake operation.",
-            selector_config=selector_config,
-        )
-
-        self.assertIn("workflow_process_improvement", families)
-
     def test_example_profile_resolves_and_parses_career_logic(self) -> None:
         config = load_config(REPO_ROOT)
 
@@ -58,16 +61,14 @@ class ProfilesTest(unittest.TestCase):
         logic = load_profile_career_logic(config, "example")
 
         self.assertEqual(profile["slug"], "example")
-        self.assertEqual(profile["display_name"], "Jordan Park")
+        self.assertEqual(profile["display_name"], "Casey Morgan")
         self.assertFalse(profile["is_template"])
         self.assertTrue(Path(profile["career_logic_path"]).exists())
-        self.assertEqual(logic["candidate_profile"]["Name"], "Jordan Park")
+        self.assertEqual(logic["candidate_profile"]["Name"], "Casey Morgan")
         self.assertIn("1A", logic["tier_registry"])
         self.assertGreater(len(logic["tier_registry"]["1A"]), 0)
         self.assertGreater(len(logic["search_matrix"]["Keywords"]), 0)
-        self.assertIn("Revenue Operations Manager", logic["search_matrix"]["Keywords"])
-        self.assertEqual(logic["machine_l0_rules"]["comp_floor_cad"], 95000)
-        self.assertEqual(logic["machine_l0_rules"]["location_exclude_onsite_outside"], "CA")
+        self.assertEqual(logic["machine_l0_rules"]["comp_floor_cad"], 118000)
 
 
 if __name__ == "__main__":

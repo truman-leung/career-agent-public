@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import atexit
@@ -61,6 +78,27 @@ def curator_debug_snapshot_dir(logs_dir: Path) -> Path:
 
 def curator_debug_evidence_dir(logs_dir: Path) -> Path:
     return logs_dir / "debug" / "final_evidence"
+
+
+def _canonical_packet_result_class(packet: Dict[str, Any]) -> str:
+    """Derive one stable packet result class [packet accounting class] from the final persisted packet metrics."""
+
+    payload = dict(packet or {})
+    metrics = dict(payload.get("metrics") or {})
+    status = str(payload.get("status") or "").strip()
+    records_written = int(metrics.get("records_written", 0) or 0)
+    validated_captures = int(metrics.get("validated_captures", len(payload.get("captures") or [])) or 0)
+    duplicate_skips = int(metrics.get("duplicate_skips", 0) or 0)
+    blocked_reason = str(payload.get("reason") or metrics.get("listing_discovery_stop_reason") or "").strip()
+    if records_written > 0:
+        return "completed_with_records"
+    if duplicate_skips > 0 and validated_captures == 0:
+        return "duplicate_only"
+    if status == "blocked":
+        if blocked_reason == "duplicate_only_no_new_records":
+            return "duplicate_only"
+        return "blocked_runtime_or_logic"
+    return "completed_no_new_records"
 
 
 def curator_final_snapshot_ref_hash(
@@ -813,13 +851,14 @@ def write_curator_profile_run_summary(
             return {}
         metrics = dict(packet.get("metrics") or {})
         blocked_reason = str(packet.get("reason") or metrics.get("listing_discovery_stop_reason") or "")
+        result_class = _canonical_packet_result_class(packet)
         return {
             "packet_id": str(packet.get("packet_id") or ""),
             "packet_type": str(packet.get("packet_type") or ""),
             "target_url": str(packet.get("target_url") or ""),
             "app_version": str(packet.get("app_version") or payload.get("app_version") or ""),
             "git_sha": str(packet.get("git_sha") or metrics.get("git_sha") or payload.get("git_sha") or ""),
-            "result_class": str(packet.get("result_class") or metrics.get("packet_result_class") or ""),
+            "result_class": result_class,
             "status": str(packet.get("status") or ""),
             "blocked_reason": blocked_reason,
             "capture_count": len(packet.get("captures") or []),
@@ -902,9 +941,51 @@ def write_curator_profile_run_summary(
             "board_recovery_target_accepted": bool(metrics.get("board_recovery_target_accepted")),
             "board_recovery_target_rejected_reason": str(metrics.get("board_recovery_target_rejected_reason") or ""),
             "board_recovery_target_kind": str(metrics.get("board_recovery_target_kind") or ""),
+            "greenhouse_custom_frontend_detected": bool(metrics.get("greenhouse_custom_frontend_detected")),
+            "greenhouse_job_id_hint_detected": bool(metrics.get("greenhouse_job_id_hint_detected")),
+            "greenhouse_source_token_detected": bool(metrics.get("greenhouse_source_token_detected")),
+            "greenhouse_board_token_detected": bool(metrics.get("greenhouse_board_token_detected")),
             "provider_unavailable_detected": bool(metrics.get("provider_unavailable_detected")),
             "provider_unavailable_reason": str(metrics.get("provider_unavailable_reason") or ""),
             "provider_unavailable_url": str(metrics.get("provider_unavailable_url") or ""),
+            "provider_unavailable_recovery_attempted": bool(metrics.get("provider_unavailable_recovery_attempted")),
+            "provider_unavailable_recovery_cache_hit": bool(metrics.get("provider_unavailable_recovery_cache_hit")),
+            "provider_unavailable_recovery_outcome": str(metrics.get("provider_unavailable_recovery_outcome") or ""),
+            "provider_unavailable_recovery_hint_source": str(metrics.get("provider_unavailable_recovery_hint_source") or ""),
+            "provider_unavailable_recovery_canonical_url": str(metrics.get("provider_unavailable_recovery_canonical_url") or ""),
+            "provider_unavailable_recovery_selected_url": str(metrics.get("provider_unavailable_recovery_selected_url") or ""),
+            "provider_unavailable_original_target_url": str(metrics.get("provider_unavailable_original_target_url") or ""),
+            "visible_job_cards_without_urls": int(metrics.get("visible_job_cards_without_urls", 0) or 0),
+            "public_careers_outbound_ats_scan_attempted": bool(metrics.get("public_careers_outbound_ats_scan_attempted")),
+            "public_careers_outbound_ats_scan_outcome": str(metrics.get("public_careers_outbound_ats_scan_outcome") or ""),
+            "routing_listing_surface_preference_applied": bool(metrics.get("routing_listing_surface_preference_applied")),
+            "routing_preferred_surface_kind": str(metrics.get("routing_preferred_surface_kind") or ""),
+            "routing_suppressed_detail_candidate_count": int(metrics.get("routing_suppressed_detail_candidate_count", 0) or 0),
+            "public_hub_visible_job_anchor_count": int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0),
+            "public_hub_scoped_listing_form_detected": bool(metrics.get("public_hub_scoped_listing_form_detected")),
+            "public_hub_scoped_search_used": bool(metrics.get("public_hub_scoped_search_used")),
+            "public_hub_global_search_suppressed": bool(metrics.get("public_hub_global_search_suppressed")),
+            "public_hub_dom_ats_scan_attempted": bool(metrics.get("public_hub_dom_ats_scan_attempted")),
+            "public_hub_dom_ats_scan_outcome": str(metrics.get("public_hub_dom_ats_scan_outcome") or ""),
+            "evidence_contradiction_planner_gate_triggered": bool(
+                metrics.get("evidence_contradiction_planner_gate_triggered")
+            ),
+            "ats_tenant_capability_lookup_attempted": bool(metrics.get("ats_tenant_capability_lookup_attempted")),
+            "ats_tenant_capability_cache_hit": bool(metrics.get("ats_tenant_capability_cache_hit")),
+            "ats_tenant_capability_probe_attempted": bool(metrics.get("ats_tenant_capability_probe_attempted")),
+            "ats_tenant_capability_probe_outcome": str(metrics.get("ats_tenant_capability_probe_outcome") or ""),
+            "ats_tenant_vendor_version": str(metrics.get("ats_tenant_vendor_version") or ""),
+            "ats_tenant_vendor_version_source": str(metrics.get("ats_tenant_vendor_version_source") or ""),
+            "ats_tenant_capability_profile": str(metrics.get("ats_tenant_capability_profile") or ""),
+            "ats_tenant_capability_source": str(metrics.get("ats_tenant_capability_source") or ""),
+            "ats_tenant_capability_selected_path": str(metrics.get("ats_tenant_capability_selected_path") or ""),
+            "ats_tenant_exception_observed": bool(metrics.get("ats_tenant_exception_observed")),
+            "ats_tenant_incompatibility_observed": bool(metrics.get("ats_tenant_incompatibility_observed")),
+            "ats_tenant_incompatibility_kind": str(metrics.get("ats_tenant_incompatibility_kind") or ""),
+            "ats_tenant_incompatibility_log_path": str(metrics.get("ats_tenant_incompatibility_log_path") or ""),
+            "ats_tenant_incompatibility_log_line": int(metrics.get("ats_tenant_incompatibility_log_line", 0) or 0),
+            "ats_tenant_incompatibility_log_ref": str(metrics.get("ats_tenant_incompatibility_log_ref") or ""),
+            "ats_tenant_incompatibility_evidence_excerpt": str(metrics.get("ats_tenant_incompatibility_evidence_excerpt") or ""),
             "surface_classification_confidence": float(metrics.get("surface_classification_confidence", 0.0) or 0.0),
             "surface_classification_reason": str(metrics.get("surface_classification_reason") or ""),
             "provider_frame_detected": bool(metrics.get("provider_frame_detected")),

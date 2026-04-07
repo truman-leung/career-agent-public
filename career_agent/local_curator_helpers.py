@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import json
@@ -511,6 +528,9 @@ BOARD_URL_PATTERNS = (
     "/jobs/search",
     "/jobs/collections",
     "/jobs?",
+    "/job-listing",
+    "/open-positions",
+    "/careers/search",
     "jobs.ashbyhq.com/",
     "jobs.lever.co/",
     "boards.greenhouse.io/",
@@ -832,6 +852,16 @@ def _render_company_candidate(value: Any) -> str:
         return rendered
     return " ".join(part if part.isupper() else part.title() for part in rendered.split())
 
+def _resolve_company_candidate(*candidates: Any) -> str:
+    """Return the first non-placeholder employer label [company candidate] from mixed sources."""
+
+    ignored = {"unknown", "employer", "company"}
+    for candidate in candidates:
+        rendered = _render_company_candidate(candidate)
+        if rendered and rendered.casefold() not in ignored:
+            return rendered
+    return ""
+
 def _company_from_ats_payload_fragment(fragment: Any) -> str:
     """Extract employer branding [company] from a normalized ATS payload fragment when it is explicitly present."""
 
@@ -852,7 +882,7 @@ def _company_from_ats_payload_fragment(fragment: Any) -> str:
         "brandName",
     )
     for key in direct_keys:
-        rendered = _render_company_candidate(fragment.get(key))
+        rendered = _resolve_company_candidate(fragment.get(key))
         if rendered:
             return rendered
     for nested_key in ("jobPostingInfo", "job", "posting", "organization"):
@@ -870,7 +900,7 @@ def _company_from_ats_route(route: AtsRouteResult | None) -> str:
         return ""
     ignored = {"workday", "greenhouse", "lever", "ashby", "smartrecruiters"}
     for candidate in (route.portal, route.slug, route.tenant):
-        rendered = _render_company_candidate(candidate)
+        rendered = _resolve_company_candidate(candidate)
         if rendered and rendered.casefold() not in ignored:
             return rendered
     return ""
@@ -1368,6 +1398,8 @@ def _looks_like_structured_job_tail(value: str) -> bool:
         return True
     if re.search(r"_[0-9a-f]{8}-[0-9a-f-]{27,}$", normalized):
         return True
+    if re.search(r"[a-z0-9]+(?:-[a-z0-9]+)+-[0-9]{5,}$", normalized):
+        return True
     if re.search(r"[a-z0-9]+(?:-[a-z0-9]+){3,}", normalized):
         return True
     return False
@@ -1477,7 +1509,29 @@ def _domain_root_for_url(url: str) -> str:
         return parts[-2]
     return hostname
 
-def _brand_matched_recruiting_host(target_url: str, href: str) -> bool:
+def _has_recruiting_surface_signal(value: str) -> bool:
+    """Detect recruiting-shaped text [recruiting signal] in URLs or titles without relying on one ATS vendor."""
+
+    normalized = _normalize_text(value).casefold()
+    if not normalized:
+        return False
+    recruiting_tokens = (
+        "erecruit",
+        "recruit",
+        "career",
+        "careers",
+        "job",
+        "jobs",
+        "job-listing",
+        "open positions",
+        "join us",
+        "join our team",
+        "work with us",
+    )
+    return any(token in normalized for token in recruiting_tokens)
+
+
+def _brand_matched_recruiting_host(target_url: str, href: str, title: str = "") -> bool:
     target_host = _normalized_hostname_for_compare(target_url)
     href_host = _normalized_hostname_for_compare(href)
     if not target_host or not href_host:
@@ -1489,8 +1543,10 @@ def _brand_matched_recruiting_host(target_url: str, href: str) -> bool:
     shared_brand_labels = {part for part in target_labels if len(part) >= 4} & {part for part in href_labels if len(part) >= 4}
     if not shared_brand_labels:
         return False
-    recruiting_tokens = ("erecruit", "career", "careers", "job", "jobs", "recruit")
-    return any(token in href_host for token in recruiting_tokens)
+    href_path = urlparse(str(href or "")).path
+    if _has_recruiting_surface_signal(href_host) or _has_recruiting_surface_signal(href_path):
+        return True
+    return _has_recruiting_surface_signal(title)
 
 def _hostname_in_employer_scope(target_url: str, href: str) -> bool:
     target_host = _normalized_hostname_for_compare(target_url)

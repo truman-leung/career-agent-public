@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -230,6 +247,13 @@ class DiscoveryNavigationContext(BaseModel):
     routing_score_reasons: List[Dict[str, Any]] = Field(default_factory=list)
     routing_selected_candidate_reasons: List[str] = Field(default_factory=list)
     routing_scope_override_applied: bool = False
+    routing_listing_surface_preference_applied: bool = False
+    routing_preferred_surface_kind: str = ""
+    routing_suppressed_detail_candidate_count: int = 0
+    public_hub_visible_job_anchor_count: int = 0
+    public_hub_scoped_listing_form_detected: bool = False
+    public_hub_scoped_search_used: bool = False
+    public_hub_global_search_suppressed: bool = False
     routing_handoff_result: str = ""
     routing_surface_changed: bool = False
     effective_surface_mode: str = ""
@@ -352,6 +376,26 @@ class GemmaInvocationTrace(BaseModel):
     provider_unavailable_detected: bool = False
     provider_unavailable_reason: str = ""
     provider_unavailable_url: str = ""
+    provider_unavailable_recovery_attempted: bool = False
+    provider_unavailable_recovery_outcome: str = ""
+    provider_unavailable_recovery_selected_url: str = ""
+    provider_unavailable_original_target_url: str = ""
+    ats_tenant_capability_lookup_attempted: bool = False
+    ats_tenant_capability_cache_hit: bool = False
+    ats_tenant_capability_probe_attempted: bool = False
+    ats_tenant_capability_probe_outcome: str = ""
+    ats_tenant_vendor_version: str = ""
+    ats_tenant_vendor_version_source: str = ""
+    ats_tenant_capability_profile: str = ""
+    ats_tenant_capability_source: str = ""
+    ats_tenant_capability_selected_path: str = ""
+    ats_tenant_exception_observed: bool = False
+    ats_tenant_incompatibility_observed: bool = False
+    ats_tenant_incompatibility_kind: str = ""
+    ats_tenant_incompatibility_log_path: str = ""
+    ats_tenant_incompatibility_log_line: int = 0
+    ats_tenant_incompatibility_log_ref: str = ""
+    ats_tenant_incompatibility_evidence_excerpt: str = ""
     auth_surface_detected: bool = False
     auth_surface_reason: str = ""
     surface_classification_confidence: float = 0.0
@@ -377,6 +421,10 @@ class GemmaInvocationTrace(BaseModel):
     board_recovery_target_accepted: bool = False
     board_recovery_target_rejected_reason: str = ""
     board_recovery_target_kind: str = ""
+    greenhouse_custom_frontend_detected: bool = False
+    greenhouse_job_id_hint_detected: bool = False
+    greenhouse_source_token_detected: bool = False
+    greenhouse_board_token_detected: bool = False
     board_recovery_llm_attempted: bool = False
     board_recovery_llm_invoked: bool = False
     board_recovery_llm_decision: str = ""
@@ -391,6 +439,13 @@ class GemmaInvocationTrace(BaseModel):
     routing_target_kind: str = ""
     routing_same_surface_unlock: bool = False
     routing_scope_override_applied: bool = False
+    routing_listing_surface_preference_applied: bool = False
+    routing_preferred_surface_kind: str = ""
+    routing_suppressed_detail_candidate_count: int = 0
+    public_hub_visible_job_anchor_count: int = 0
+    public_hub_scoped_listing_form_detected: bool = False
+    public_hub_scoped_search_used: bool = False
+    public_hub_global_search_suppressed: bool = False
     routing_handoff_result: str = ""
     routing_surface_changed: bool = False
     routing_origin_url: str = ""
@@ -410,6 +465,9 @@ class GemmaInvocationTrace(BaseModel):
     extraction_quality: Dict[str, Any] = Field(default_factory=dict)
     listing_urls_filtered: int = 0
     listing_filter_reason_counts: Dict[str, int] = Field(default_factory=dict)
+    public_hub_dom_ats_scan_attempted: bool = False
+    public_hub_dom_ats_scan_outcome: str = ""
+    evidence_contradiction_planner_gate_triggered: bool = False
     listing_discovery_rounds: int = 0
     listing_candidate_budget_initial: int = 0
     listing_candidate_budget_final: int = 0
@@ -638,6 +696,26 @@ class PacketRunTrace(BaseModel):
     provider_unavailable_detected: bool = False
     provider_unavailable_reason: str = ""
     provider_unavailable_url: str = ""
+    provider_unavailable_recovery_attempted: bool = False
+    provider_unavailable_recovery_outcome: str = ""
+    provider_unavailable_recovery_selected_url: str = ""
+    provider_unavailable_original_target_url: str = ""
+    ats_tenant_capability_lookup_attempted: bool = False
+    ats_tenant_capability_cache_hit: bool = False
+    ats_tenant_capability_probe_attempted: bool = False
+    ats_tenant_capability_probe_outcome: str = ""
+    ats_tenant_vendor_version: str = ""
+    ats_tenant_vendor_version_source: str = ""
+    ats_tenant_capability_profile: str = ""
+    ats_tenant_capability_source: str = ""
+    ats_tenant_capability_selected_path: str = ""
+    ats_tenant_exception_observed: bool = False
+    ats_tenant_incompatibility_observed: bool = False
+    ats_tenant_incompatibility_kind: str = ""
+    ats_tenant_incompatibility_log_path: str = ""
+    ats_tenant_incompatibility_log_line: int = 0
+    ats_tenant_incompatibility_log_ref: str = ""
+    ats_tenant_incompatibility_evidence_excerpt: str = ""
     auth_surface_detected: bool = False
     auth_surface_reason: str = ""
     surface_classification_confidence: float = 0.0
@@ -663,6 +741,10 @@ class PacketRunTrace(BaseModel):
     board_recovery_target_accepted: bool = False
     board_recovery_target_rejected_reason: str = ""
     board_recovery_target_kind: str = ""
+    greenhouse_custom_frontend_detected: bool = False
+    greenhouse_job_id_hint_detected: bool = False
+    greenhouse_source_token_detected: bool = False
+    greenhouse_board_token_detected: bool = False
     board_recovery_llm_attempted: bool = False
     board_recovery_llm_invoked: bool = False
     board_recovery_llm_decision: str = ""
@@ -677,6 +759,13 @@ class PacketRunTrace(BaseModel):
     routing_target_kind: str = ""
     routing_same_surface_unlock: bool = False
     routing_scope_override_applied: bool = False
+    routing_listing_surface_preference_applied: bool = False
+    routing_preferred_surface_kind: str = ""
+    routing_suppressed_detail_candidate_count: int = 0
+    public_hub_visible_job_anchor_count: int = 0
+    public_hub_scoped_listing_form_detected: bool = False
+    public_hub_scoped_search_used: bool = False
+    public_hub_global_search_suppressed: bool = False
     routing_handoff_result: str = ""
     routing_surface_changed: bool = False
     routing_origin_url: str = ""
@@ -726,6 +815,9 @@ class PacketRunTrace(BaseModel):
     listing_urls_discovered: int = 0
     listing_urls_filtered: int = 0
     listing_filter_reason_counts: Dict[str, int] = Field(default_factory=dict)
+    public_hub_dom_ats_scan_attempted: bool = False
+    public_hub_dom_ats_scan_outcome: str = ""
+    evidence_contradiction_planner_gate_triggered: bool = False
     listing_discovery_rounds: int = 0
     listing_candidate_budget_initial: int = 0
     listing_candidate_budget_final: int = 0

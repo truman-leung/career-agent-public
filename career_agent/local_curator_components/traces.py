@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 """Internal Curator trace and metric helpers."""
 
 from __future__ import annotations
@@ -286,6 +303,26 @@ def _empty_metrics() -> Dict[str, Any]:
         "provider_unavailable_detected": False,
         "provider_unavailable_reason": "",
         "provider_unavailable_url": "",
+        "provider_unavailable_recovery_attempted": False,
+        "provider_unavailable_recovery_outcome": "",
+        "provider_unavailable_recovery_selected_url": "",
+        "provider_unavailable_original_target_url": "",
+        "ats_tenant_capability_lookup_attempted": False,
+        "ats_tenant_capability_cache_hit": False,
+        "ats_tenant_capability_probe_attempted": False,
+        "ats_tenant_capability_probe_outcome": "",
+        "ats_tenant_vendor_version": "",
+        "ats_tenant_vendor_version_source": "",
+        "ats_tenant_capability_profile": "",
+        "ats_tenant_capability_source": "",
+        "ats_tenant_capability_selected_path": "",
+        "ats_tenant_exception_observed": False,
+        "ats_tenant_incompatibility_observed": False,
+        "ats_tenant_incompatibility_kind": "",
+        "ats_tenant_incompatibility_log_path": "",
+        "ats_tenant_incompatibility_log_line": 0,
+        "ats_tenant_incompatibility_log_ref": "",
+        "ats_tenant_incompatibility_evidence_excerpt": "",
         "provider_frame_detected": False,
         "provider_frame_switch_used": False,
         "provider_landing_state": "",
@@ -307,6 +344,10 @@ def _empty_metrics() -> Dict[str, Any]:
         "board_recovery_target_accepted": False,
         "board_recovery_target_rejected_reason": "",
         "board_recovery_target_kind": "",
+        "greenhouse_custom_frontend_detected": False,
+        "greenhouse_job_id_hint_detected": False,
+        "greenhouse_source_token_detected": False,
+        "greenhouse_board_token_detected": False,
         "board_recovery_llm_attempted": False,
         "board_recovery_llm_invoked": False,
         "board_recovery_llm_decision": "",
@@ -321,6 +362,13 @@ def _empty_metrics() -> Dict[str, Any]:
         "routing_target_kind": "",
         "routing_same_surface_unlock": False,
         "routing_scope_override_applied": False,
+        "routing_listing_surface_preference_applied": False,
+        "routing_preferred_surface_kind": "",
+        "routing_suppressed_detail_candidate_count": 0,
+        "public_hub_visible_job_anchor_count": 0,
+        "public_hub_scoped_listing_form_detected": False,
+        "public_hub_scoped_search_used": False,
+        "public_hub_global_search_suppressed": False,
         "routing_handoff_result": "",
         "routing_surface_changed": False,
         "routing_origin_url": "",
@@ -338,6 +386,9 @@ def _empty_metrics() -> Dict[str, Any]:
         "failed_routing_targets": [],
         "routing_score_reasons": [],
         "ats_api_extraction_used": False,
+        "public_hub_dom_ats_scan_attempted": False,
+        "public_hub_dom_ats_scan_outcome": "",
+        "evidence_contradiction_planner_gate_triggered": False,
         "ats_api_hybrid_attempted": 0,
         "ats_api_hybrid_succeeded": 0,
         "ats_api_hybrid_failed": 0,
@@ -981,6 +1032,60 @@ def _merge_metrics(metrics_list: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             merged["provider_unavailable_reason"] = str(metrics.get("provider_unavailable_reason"))
         if metrics.get("provider_unavailable_url"):
             merged["provider_unavailable_url"] = str(metrics.get("provider_unavailable_url"))
+        merged["provider_unavailable_recovery_attempted"] = merged["provider_unavailable_recovery_attempted"] or bool(
+            metrics.get("provider_unavailable_recovery_attempted")
+        )
+        if metrics.get("provider_unavailable_recovery_outcome"):
+            merged["provider_unavailable_recovery_outcome"] = str(metrics.get("provider_unavailable_recovery_outcome"))
+        if metrics.get("provider_unavailable_recovery_selected_url"):
+            merged["provider_unavailable_recovery_selected_url"] = str(
+                metrics.get("provider_unavailable_recovery_selected_url")
+            )
+        if metrics.get("provider_unavailable_original_target_url"):
+            merged["provider_unavailable_original_target_url"] = str(
+                metrics.get("provider_unavailable_original_target_url")
+            )
+        merged["ats_tenant_capability_lookup_attempted"] = merged["ats_tenant_capability_lookup_attempted"] or bool(
+            metrics.get("ats_tenant_capability_lookup_attempted")
+        )
+        merged["ats_tenant_capability_cache_hit"] = merged["ats_tenant_capability_cache_hit"] or bool(
+            metrics.get("ats_tenant_capability_cache_hit")
+        )
+        merged["ats_tenant_capability_probe_attempted"] = merged["ats_tenant_capability_probe_attempted"] or bool(
+            metrics.get("ats_tenant_capability_probe_attempted")
+        )
+        if metrics.get("ats_tenant_capability_probe_outcome"):
+            merged["ats_tenant_capability_probe_outcome"] = str(metrics.get("ats_tenant_capability_probe_outcome"))
+        if metrics.get("ats_tenant_vendor_version"):
+            merged["ats_tenant_vendor_version"] = str(metrics.get("ats_tenant_vendor_version"))
+        if metrics.get("ats_tenant_vendor_version_source"):
+            merged["ats_tenant_vendor_version_source"] = str(metrics.get("ats_tenant_vendor_version_source"))
+        if metrics.get("ats_tenant_capability_profile"):
+            merged["ats_tenant_capability_profile"] = str(metrics.get("ats_tenant_capability_profile"))
+        if metrics.get("ats_tenant_capability_source"):
+            merged["ats_tenant_capability_source"] = str(metrics.get("ats_tenant_capability_source"))
+        if metrics.get("ats_tenant_capability_selected_path"):
+            merged["ats_tenant_capability_selected_path"] = str(metrics.get("ats_tenant_capability_selected_path"))
+        merged["ats_tenant_exception_observed"] = merged["ats_tenant_exception_observed"] or bool(
+            metrics.get("ats_tenant_exception_observed")
+        )
+        merged["ats_tenant_incompatibility_observed"] = merged["ats_tenant_incompatibility_observed"] or bool(
+            metrics.get("ats_tenant_incompatibility_observed")
+        )
+        if metrics.get("ats_tenant_incompatibility_kind"):
+            merged["ats_tenant_incompatibility_kind"] = str(metrics.get("ats_tenant_incompatibility_kind"))
+        if metrics.get("ats_tenant_incompatibility_log_path"):
+            merged["ats_tenant_incompatibility_log_path"] = str(metrics.get("ats_tenant_incompatibility_log_path"))
+        merged["ats_tenant_incompatibility_log_line"] = max(
+            int(merged.get("ats_tenant_incompatibility_log_line", 0) or 0),
+            int(metrics.get("ats_tenant_incompatibility_log_line", 0) or 0),
+        )
+        if metrics.get("ats_tenant_incompatibility_log_ref"):
+            merged["ats_tenant_incompatibility_log_ref"] = str(metrics.get("ats_tenant_incompatibility_log_ref"))
+        if metrics.get("ats_tenant_incompatibility_evidence_excerpt"):
+            merged["ats_tenant_incompatibility_evidence_excerpt"] = str(
+                metrics.get("ats_tenant_incompatibility_evidence_excerpt")
+            )
         merged["provider_frame_detected"] = merged["provider_frame_detected"] or bool(
             metrics.get("provider_frame_detected")
         )
@@ -1026,6 +1131,18 @@ def _merge_metrics(metrics_list: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             merged["board_recovery_target_rejected_reason"] = str(metrics.get("board_recovery_target_rejected_reason"))
         if metrics.get("board_recovery_target_kind"):
             merged["board_recovery_target_kind"] = str(metrics.get("board_recovery_target_kind"))
+        merged["greenhouse_custom_frontend_detected"] = merged["greenhouse_custom_frontend_detected"] or bool(
+            metrics.get("greenhouse_custom_frontend_detected")
+        )
+        merged["greenhouse_job_id_hint_detected"] = merged["greenhouse_job_id_hint_detected"] or bool(
+            metrics.get("greenhouse_job_id_hint_detected")
+        )
+        merged["greenhouse_source_token_detected"] = merged["greenhouse_source_token_detected"] or bool(
+            metrics.get("greenhouse_source_token_detected")
+        )
+        merged["greenhouse_board_token_detected"] = merged["greenhouse_board_token_detected"] or bool(
+            metrics.get("greenhouse_board_token_detected")
+        )
         merged["board_recovery_llm_attempted"] = merged["board_recovery_llm_attempted"] or bool(
             metrics.get("board_recovery_llm_attempted")
         )
@@ -1059,6 +1176,28 @@ def _merge_metrics(metrics_list: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
         merged["routing_scope_override_applied"] = merged["routing_scope_override_applied"] or bool(
             metrics.get("routing_scope_override_applied")
         )
+        merged["routing_listing_surface_preference_applied"] = merged[
+            "routing_listing_surface_preference_applied"
+        ] or bool(metrics.get("routing_listing_surface_preference_applied"))
+        if metrics.get("routing_preferred_surface_kind"):
+            merged["routing_preferred_surface_kind"] = str(metrics.get("routing_preferred_surface_kind"))
+        merged["routing_suppressed_detail_candidate_count"] = max(
+            int(merged.get("routing_suppressed_detail_candidate_count", 0) or 0),
+            int(metrics.get("routing_suppressed_detail_candidate_count", 0) or 0),
+        )
+        merged["public_hub_visible_job_anchor_count"] = max(
+            int(merged.get("public_hub_visible_job_anchor_count", 0) or 0),
+            int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0),
+        )
+        merged["public_hub_scoped_listing_form_detected"] = merged["public_hub_scoped_listing_form_detected"] or bool(
+            metrics.get("public_hub_scoped_listing_form_detected")
+        )
+        merged["public_hub_scoped_search_used"] = merged["public_hub_scoped_search_used"] or bool(
+            metrics.get("public_hub_scoped_search_used")
+        )
+        merged["public_hub_global_search_suppressed"] = merged["public_hub_global_search_suppressed"] or bool(
+            metrics.get("public_hub_global_search_suppressed")
+        )
         if metrics.get("routing_handoff_result"):
             merged["routing_handoff_result"] = str(metrics.get("routing_handoff_result"))
         merged["routing_surface_changed"] = merged["routing_surface_changed"] or bool(
@@ -1070,6 +1209,14 @@ def _merge_metrics(metrics_list: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             merged["routing_post_navigation_url"] = str(metrics.get("routing_post_navigation_url"))
         if metrics.get("routing_post_navigation_title"):
             merged["routing_post_navigation_title"] = str(metrics.get("routing_post_navigation_title"))
+        merged["public_hub_dom_ats_scan_attempted"] = merged["public_hub_dom_ats_scan_attempted"] or bool(
+            metrics.get("public_hub_dom_ats_scan_attempted")
+        )
+        if metrics.get("public_hub_dom_ats_scan_outcome"):
+            merged["public_hub_dom_ats_scan_outcome"] = str(metrics.get("public_hub_dom_ats_scan_outcome"))
+        merged["evidence_contradiction_planner_gate_triggered"] = merged[
+            "evidence_contradiction_planner_gate_triggered"
+        ] or bool(metrics.get("evidence_contradiction_planner_gate_triggered"))
         if metrics.get("routing_selected_candidate_reasons"):
             merged["routing_selected_candidate_reasons"] = [
                 str(item) for item in metrics.get("routing_selected_candidate_reasons", []) if str(item)
@@ -1424,6 +1571,26 @@ def _trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> GemmaInv
         provider_unavailable_detected=bool(metrics.get("provider_unavailable_detected")),
         provider_unavailable_reason=str(metrics.get("provider_unavailable_reason") or ""),
         provider_unavailable_url=str(metrics.get("provider_unavailable_url") or ""),
+        provider_unavailable_recovery_attempted=bool(metrics.get("provider_unavailable_recovery_attempted")),
+        provider_unavailable_recovery_outcome=str(metrics.get("provider_unavailable_recovery_outcome") or ""),
+        provider_unavailable_recovery_selected_url=str(metrics.get("provider_unavailable_recovery_selected_url") or ""),
+        provider_unavailable_original_target_url=str(metrics.get("provider_unavailable_original_target_url") or ""),
+        ats_tenant_capability_lookup_attempted=bool(metrics.get("ats_tenant_capability_lookup_attempted")),
+        ats_tenant_capability_cache_hit=bool(metrics.get("ats_tenant_capability_cache_hit")),
+        ats_tenant_capability_probe_attempted=bool(metrics.get("ats_tenant_capability_probe_attempted")),
+        ats_tenant_capability_probe_outcome=str(metrics.get("ats_tenant_capability_probe_outcome") or ""),
+        ats_tenant_vendor_version=str(metrics.get("ats_tenant_vendor_version") or ""),
+        ats_tenant_vendor_version_source=str(metrics.get("ats_tenant_vendor_version_source") or ""),
+        ats_tenant_capability_profile=str(metrics.get("ats_tenant_capability_profile") or ""),
+        ats_tenant_capability_source=str(metrics.get("ats_tenant_capability_source") or ""),
+        ats_tenant_capability_selected_path=str(metrics.get("ats_tenant_capability_selected_path") or ""),
+        ats_tenant_exception_observed=bool(metrics.get("ats_tenant_exception_observed")),
+        ats_tenant_incompatibility_observed=bool(metrics.get("ats_tenant_incompatibility_observed")),
+        ats_tenant_incompatibility_kind=str(metrics.get("ats_tenant_incompatibility_kind") or ""),
+        ats_tenant_incompatibility_log_path=str(metrics.get("ats_tenant_incompatibility_log_path") or ""),
+        ats_tenant_incompatibility_log_line=int(metrics.get("ats_tenant_incompatibility_log_line", 0) or 0),
+        ats_tenant_incompatibility_log_ref=str(metrics.get("ats_tenant_incompatibility_log_ref") or ""),
+        ats_tenant_incompatibility_evidence_excerpt=str(metrics.get("ats_tenant_incompatibility_evidence_excerpt") or ""),
         auth_surface_detected=bool(metrics.get("auth_surface_detected")),
         auth_surface_reason=str(metrics.get("auth_surface_reason") or ""),
         surface_classification_confidence=float(metrics.get("surface_classification_confidence", 0.0) or 0.0),
@@ -1451,6 +1618,10 @@ def _trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> GemmaInv
         board_recovery_target_accepted=bool(metrics.get("board_recovery_target_accepted")),
         board_recovery_target_rejected_reason=str(metrics.get("board_recovery_target_rejected_reason") or ""),
         board_recovery_target_kind=str(metrics.get("board_recovery_target_kind") or ""),
+        greenhouse_custom_frontend_detected=bool(metrics.get("greenhouse_custom_frontend_detected")),
+        greenhouse_job_id_hint_detected=bool(metrics.get("greenhouse_job_id_hint_detected")),
+        greenhouse_source_token_detected=bool(metrics.get("greenhouse_source_token_detected")),
+        greenhouse_board_token_detected=bool(metrics.get("greenhouse_board_token_detected")),
         board_recovery_llm_attempted=bool(metrics.get("board_recovery_llm_attempted")),
         board_recovery_llm_invoked=bool(metrics.get("board_recovery_llm_invoked")),
         board_recovery_llm_decision=str(metrics.get("board_recovery_llm_decision") or ""),
@@ -1465,6 +1636,13 @@ def _trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> GemmaInv
         routing_target_kind=str(metrics.get("routing_target_kind") or ""),
         routing_same_surface_unlock=bool(metrics.get("routing_same_surface_unlock")),
         routing_scope_override_applied=bool(metrics.get("routing_scope_override_applied")),
+        routing_listing_surface_preference_applied=bool(metrics.get("routing_listing_surface_preference_applied")),
+        routing_preferred_surface_kind=str(metrics.get("routing_preferred_surface_kind") or ""),
+        routing_suppressed_detail_candidate_count=int(metrics.get("routing_suppressed_detail_candidate_count", 0) or 0),
+        public_hub_visible_job_anchor_count=int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0),
+        public_hub_scoped_listing_form_detected=bool(metrics.get("public_hub_scoped_listing_form_detected")),
+        public_hub_scoped_search_used=bool(metrics.get("public_hub_scoped_search_used")),
+        public_hub_global_search_suppressed=bool(metrics.get("public_hub_global_search_suppressed")),
         routing_handoff_result=str(metrics.get("routing_handoff_result") or ""),
         routing_surface_changed=bool(metrics.get("routing_surface_changed")),
         routing_origin_url=str(metrics.get("routing_origin_url") or ""),
@@ -1492,6 +1670,9 @@ def _trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> GemmaInv
         listing_filter_reason_counts={
             str(key): int(value or 0) for key, value in dict(metrics.get("listing_filter_reason_counts") or {}).items()
         },
+        public_hub_dom_ats_scan_attempted=bool(metrics.get("public_hub_dom_ats_scan_attempted")),
+        public_hub_dom_ats_scan_outcome=str(metrics.get("public_hub_dom_ats_scan_outcome") or ""),
+        evidence_contradiction_planner_gate_triggered=bool(metrics.get("evidence_contradiction_planner_gate_triggered")),
         listing_discovery_rounds=int(metrics.get("listing_discovery_rounds", 0) or 0),
         listing_candidate_budget_initial=int(metrics.get("listing_candidate_budget_initial", 0) or 0),
         listing_candidate_budget_final=int(metrics.get("listing_candidate_budget_final", 0) or 0),
@@ -1774,6 +1955,26 @@ def _packet_trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> P
         provider_unavailable_detected=bool(metrics.get("provider_unavailable_detected")),
         provider_unavailable_reason=str(metrics.get("provider_unavailable_reason") or ""),
         provider_unavailable_url=str(metrics.get("provider_unavailable_url") or ""),
+        provider_unavailable_recovery_attempted=bool(metrics.get("provider_unavailable_recovery_attempted")),
+        provider_unavailable_recovery_outcome=str(metrics.get("provider_unavailable_recovery_outcome") or ""),
+        provider_unavailable_recovery_selected_url=str(metrics.get("provider_unavailable_recovery_selected_url") or ""),
+        provider_unavailable_original_target_url=str(metrics.get("provider_unavailable_original_target_url") or ""),
+        ats_tenant_capability_lookup_attempted=bool(metrics.get("ats_tenant_capability_lookup_attempted")),
+        ats_tenant_capability_cache_hit=bool(metrics.get("ats_tenant_capability_cache_hit")),
+        ats_tenant_capability_probe_attempted=bool(metrics.get("ats_tenant_capability_probe_attempted")),
+        ats_tenant_capability_probe_outcome=str(metrics.get("ats_tenant_capability_probe_outcome") or ""),
+        ats_tenant_vendor_version=str(metrics.get("ats_tenant_vendor_version") or ""),
+        ats_tenant_vendor_version_source=str(metrics.get("ats_tenant_vendor_version_source") or ""),
+        ats_tenant_capability_profile=str(metrics.get("ats_tenant_capability_profile") or ""),
+        ats_tenant_capability_source=str(metrics.get("ats_tenant_capability_source") or ""),
+        ats_tenant_capability_selected_path=str(metrics.get("ats_tenant_capability_selected_path") or ""),
+        ats_tenant_exception_observed=bool(metrics.get("ats_tenant_exception_observed")),
+        ats_tenant_incompatibility_observed=bool(metrics.get("ats_tenant_incompatibility_observed")),
+        ats_tenant_incompatibility_kind=str(metrics.get("ats_tenant_incompatibility_kind") or ""),
+        ats_tenant_incompatibility_log_path=str(metrics.get("ats_tenant_incompatibility_log_path") or ""),
+        ats_tenant_incompatibility_log_line=int(metrics.get("ats_tenant_incompatibility_log_line", 0) or 0),
+        ats_tenant_incompatibility_log_ref=str(metrics.get("ats_tenant_incompatibility_log_ref") or ""),
+        ats_tenant_incompatibility_evidence_excerpt=str(metrics.get("ats_tenant_incompatibility_evidence_excerpt") or ""),
         provider_frame_detected=bool(metrics.get("provider_frame_detected")),
         provider_frame_switch_used=bool(metrics.get("provider_frame_switch_used")),
         provider_landing_state=str(metrics.get("provider_landing_state") or ""),
@@ -1797,6 +1998,10 @@ def _packet_trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> P
         board_recovery_target_accepted=bool(metrics.get("board_recovery_target_accepted")),
         board_recovery_target_rejected_reason=str(metrics.get("board_recovery_target_rejected_reason") or ""),
         board_recovery_target_kind=str(metrics.get("board_recovery_target_kind") or ""),
+        greenhouse_custom_frontend_detected=bool(metrics.get("greenhouse_custom_frontend_detected")),
+        greenhouse_job_id_hint_detected=bool(metrics.get("greenhouse_job_id_hint_detected")),
+        greenhouse_source_token_detected=bool(metrics.get("greenhouse_source_token_detected")),
+        greenhouse_board_token_detected=bool(metrics.get("greenhouse_board_token_detected")),
         board_recovery_llm_attempted=bool(metrics.get("board_recovery_llm_attempted")),
         board_recovery_llm_invoked=bool(metrics.get("board_recovery_llm_invoked")),
         board_recovery_llm_decision=str(metrics.get("board_recovery_llm_decision") or ""),
@@ -1811,6 +2016,13 @@ def _packet_trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> P
         routing_target_kind=str(metrics.get("routing_target_kind") or ""),
         routing_same_surface_unlock=bool(metrics.get("routing_same_surface_unlock")),
         routing_scope_override_applied=bool(metrics.get("routing_scope_override_applied")),
+        routing_listing_surface_preference_applied=bool(metrics.get("routing_listing_surface_preference_applied")),
+        routing_preferred_surface_kind=str(metrics.get("routing_preferred_surface_kind") or ""),
+        routing_suppressed_detail_candidate_count=int(metrics.get("routing_suppressed_detail_candidate_count", 0) or 0),
+        public_hub_visible_job_anchor_count=int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0),
+        public_hub_scoped_listing_form_detected=bool(metrics.get("public_hub_scoped_listing_form_detected")),
+        public_hub_scoped_search_used=bool(metrics.get("public_hub_scoped_search_used")),
+        public_hub_global_search_suppressed=bool(metrics.get("public_hub_global_search_suppressed")),
         routing_handoff_result=str(metrics.get("routing_handoff_result") or ""),
         routing_surface_changed=bool(metrics.get("routing_surface_changed")),
         routing_origin_url=str(metrics.get("routing_origin_url") or ""),
@@ -1868,6 +2080,9 @@ def _packet_trace_from_packet_result(run_date: str, packet: Dict[str, Any]) -> P
         listing_filter_reason_counts={
             str(key): int(value or 0) for key, value in dict(metrics.get("listing_filter_reason_counts") or {}).items()
         },
+        public_hub_dom_ats_scan_attempted=bool(metrics.get("public_hub_dom_ats_scan_attempted")),
+        public_hub_dom_ats_scan_outcome=str(metrics.get("public_hub_dom_ats_scan_outcome") or ""),
+        evidence_contradiction_planner_gate_triggered=bool(metrics.get("evidence_contradiction_planner_gate_triggered")),
         listing_discovery_rounds=int(metrics.get("listing_discovery_rounds", 0) or 0),
         listing_candidate_budget_initial=int(metrics.get("listing_candidate_budget_initial", 0) or 0),
         listing_candidate_budget_final=int(metrics.get("listing_candidate_budget_final", 0) or 0),

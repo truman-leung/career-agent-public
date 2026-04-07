@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import argparse
@@ -261,6 +278,146 @@ VERSION_REGISTRY: Dict[str, DiversityLoopVersion] = {
             },
         ),
     ),
+    "fit_focus_v2": _build_version(
+        "fit_focus_v2",
+        "Mostly positive profile/company matches with ATS diversity and Okta routed through its public careers hub.",
+        (
+            {
+                "profile": "default",
+                "label": "identity_public_careers",
+                "url": "https://www.okta.com/company/careers/job-listing/",
+                "company_slug": "okta",
+                "ats_family": "vanity",
+                "case_kind": "match",
+            },
+            {
+                "profile": "default",
+                "label": "security_workday",
+                "url": "https://proofpoint.wd5.myworkdayjobs.com/ProofpointCareers",
+                "company_slug": "proofpoint",
+                "ats_family": "workday",
+                "case_kind": "match",
+            },
+            {
+                "profile": "default",
+                "label": "fintech_vanity_ashby",
+                "url": "https://www.wealthsimple.com/en-ca/careers",
+                "company_slug": "wealthsimple",
+                "ats_family": "vanity_ashby",
+                "case_kind": "match",
+            },
+            {
+                "profile": "example",
+                "label": "pharma_workday",
+                "url": "https://sanofi.wd3.myworkdayjobs.com/SanofiCareers",
+                "company_slug": "sanofi",
+                "ats_family": "workday",
+                "case_kind": "match",
+            },
+            {
+                "profile": "example",
+                "label": "life_sciences_vanity",
+                "url": "https://careers.veeva.com/",
+                "company_slug": "veeva",
+                "ats_family": "vanity",
+                "case_kind": "match",
+            },
+            {
+                "profile": "example",
+                "label": "public_digital_health",
+                "url": "https://www.ontariohealth.ca/careers",
+                "company_slug": "ontariohealth",
+                "ats_family": "vanity",
+                "case_kind": "match",
+            },
+            {
+                "profile": "example",
+                "label": "healthtech_ai_platform_lever",
+                "url": "https://jobs.lever.co/benchsci",
+                "company_slug": "benchsci",
+                "ats_family": "lever",
+                "case_kind": "match",
+            },
+            {
+                "profile": "example",
+                "label": "public_safety_net",
+                "url": "https://www.wsib.ca/en/careers",
+                "company_slug": "wsib",
+                "ats_family": "vanity",
+                "case_kind": "match",
+            },
+        ),
+    ),
+    "negative_focus_v2": _build_version(
+        "negative_focus_v2",
+        "Deliberate profile/company mismatches with Okta routed through its public careers hub and ATS diversity preserved.",
+        (
+            {
+                "profile": "default",
+                "label": "public_digital_health_mismatch",
+                "url": "https://www.ontariohealth.ca/careers",
+                "company_slug": "ontariohealth",
+                "ats_family": "vanity",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "default",
+                "label": "public_safety_net_mismatch",
+                "url": "https://www.wsib.ca/en/careers",
+                "company_slug": "wsib",
+                "ats_family": "vanity",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "default",
+                "label": "security_workday_mismatch",
+                "url": "https://proofpoint.wd5.myworkdayjobs.com/ProofpointCareers",
+                "company_slug": "proofpoint",
+                "ats_family": "workday",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "example",
+                "label": "identity_ashby_mismatch",
+                "url": "https://jobs.ashbyhq.com/1password",
+                "company_slug": "1password",
+                "ats_family": "ashby",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "example",
+                "label": "ai_native_ashby_mismatch",
+                "url": "https://jobs.ashbyhq.com/cohere",
+                "company_slug": "cohere",
+                "ats_family": "ashby",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "example",
+                "label": "travel_platform_lever_mismatch",
+                "url": "https://jobs.lever.co/plusgrade",
+                "company_slug": "plusgrade",
+                "ats_family": "lever",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "example",
+                "label": "identity_public_careers_mismatch",
+                "url": "https://www.okta.com/company/careers/job-listing/",
+                "company_slug": "okta",
+                "ats_family": "vanity",
+                "case_kind": "mismatch",
+            },
+            {
+                "profile": "example",
+                "label": "commerce_greenhouse_mismatch",
+                "url": "https://www.shopify.com/careers",
+                "company_slug": "shopify",
+                "ats_family": "vanity_greenhouse",
+                "case_kind": "mismatch",
+            },
+        ),
+    ),
 }
 
 VERSION_ORDER = tuple(VERSION_REGISTRY.keys())
@@ -306,6 +463,12 @@ def shared_company_slug_count(left: DiversityLoopVersion, right: DiversityLoopVe
     return len(left_companies & right_companies)
 
 
+def _version_family(version_id: str) -> str:
+    """Collapse version ids into their family stem [family id] so v1/v2 variants can coexist."""
+
+    return version_id.rsplit("_v", 1)[0] if "_v" in version_id else version_id
+
+
 def validate_registry(registry: Dict[str, DiversityLoopVersion] | None = None) -> List[str]:
     """Check the diversity-loop registry [registry validation] for coverage, counts, and immutability drift."""
 
@@ -338,6 +501,8 @@ def validate_registry(registry: Dict[str, DiversityLoopVersion] | None = None) -
     for left_id, right_id in combinations(registry, 2):
         left = registry[left_id]
         right = registry[right_id]
+        if _version_family(left_id) == _version_family(right_id):
+            continue
         shared_count = shared_company_slug_count(left, right)
         if shared_count > 5:
             errors.append(

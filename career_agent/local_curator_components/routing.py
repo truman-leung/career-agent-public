@@ -1,7 +1,25 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 """Internal Curator routing implementation."""
 
 from __future__ import annotations
 
+import html as html_lib
 import json
 import random
 import re
@@ -503,6 +521,45 @@ class LocalCuratorRoutingMixin:
             detection.frontend_match_stage == "network" or detection.ats_match_stage == "network"
         )
 
+    def _record_greenhouse_detection_metrics(
+        self,
+        metrics: Dict[str, Any] | None,
+        *,
+        detection: UnifiedDetectionResult,
+        target_url: str,
+        html: str,
+    ) -> None:
+        """Record company-hosted Greenhouse clues [custom frontend signals] so operators can review the browser path chosen."""
+
+        if metrics is None:
+            return
+        lowered_url = str(target_url or "").casefold()
+        lowered_html = str(html or "").casefold()
+        source_token_detected = "gh_src" in lowered_url or "gh_src" in lowered_html or "gh-src" in lowered_html
+        job_id_hint_detected = "gh_jid" in lowered_url or "gh_jid" in lowered_html
+        board_token_detected = bool(
+            detection.ats_platform == "Greenhouse"
+            and detection.slug
+            and detection.slug_source in {"route", "greenhouse_board_token", "embedded_url", "network_payload"}
+        )
+        custom_frontend_detected = bool(
+            detection.ats_platform == "Greenhouse"
+            and not detection.direct_api_candidate
+            and (
+                source_token_detected
+                or job_id_hint_detected
+                or "greenhouse@" in lowered_html
+                or "greenhouse.io/embed/job_app" in lowered_html
+                or "greenhouse_board_token" in lowered_html
+            )
+        )
+        metrics["greenhouse_custom_frontend_detected"] = bool(
+            metrics.get("greenhouse_custom_frontend_detected")
+        ) or custom_frontend_detected
+        metrics["greenhouse_source_token_detected"] = bool(metrics.get("greenhouse_source_token_detected")) or source_token_detected
+        metrics["greenhouse_job_id_hint_detected"] = bool(metrics.get("greenhouse_job_id_hint_detected")) or job_id_hint_detected
+        metrics["greenhouse_board_token_detected"] = bool(metrics.get("greenhouse_board_token_detected")) or board_token_detected
+
     def _detect_site_state(
         self,
         target_url: str,
@@ -536,6 +593,12 @@ class LocalCuratorRoutingMixin:
             discovered_urls=candidates,
         )
         self._record_unified_detection_metrics(metrics, detection, network_observed=bool(network_events))
+        self._record_greenhouse_detection_metrics(
+            metrics,
+            detection=detection,
+            target_url=target_url,
+            html=html,
+        )
         return detection
 
     def _record_surface_classification(
@@ -934,6 +997,142 @@ class LocalCuratorRoutingMixin:
                         const generic = genericLabels.has(lower) || normalized.length < 6;
                         return (enriched ? 1000 : 0) + (generic ? 0 : 200) + normalized.length;
                     }};
+                    const jobishHrefScore = (href) => {{
+                        const lower = normalize(href).toLowerCase();
+                        let score = 0;
+                        if (!lower) return score;
+                        if (
+                            lower.includes('boards.greenhouse.io')
+                            || lower.includes('boards-api.greenhouse.io')
+                            || lower.includes('jobs.lever.co')
+                            || lower.includes('jobs.ashbyhq.com')
+                            || lower.includes('smartrecruiters.com')
+                            || lower.includes('myworkdayjobs.com')
+                            || lower.includes('workdayjobs.com')
+                        ) {{
+                            score += 1200;
+                        }}
+                        if (
+                            /\\/(?:job|jobs|career|careers|openings|positions|postings)\\//i.test(lower)
+                            || /\\/(?:job-listing|open-positions|job-search)(?:[/?#]|$)/i.test(lower)
+                        ) {{
+                            score += 450;
+                        }}
+                        if (/(?:[_-]|\\b)(?:r\\d{{5,}}|jr\\d+|\\d{{6,10}})(?:[/?#]|$)/i.test(lower)) {{
+                            score += 280;
+                        }}
+                        return score;
+                    }};
+                    const jobishTextScore = (text) => {{
+                        const normalized = normalize(text);
+                        const lower = normalized.toLowerCase();
+                        if (!normalized) return 0;
+                        let score = 0;
+                        if (genericLabels.has(lower) || normalized.length < 6) {{
+                            return score;
+                        }}
+                        if (/[A-Z].+[A-Z]/.test(normalized) || normalized.split(' ').length >= 2) {{
+                            score += 120;
+                        }}
+                        if (/(manager|engineer|developer|analyst|specialist|designer|director|lead|intern|architect|administrator|consultant|scientist|coordinator|associate|officer|product|marketing|sales)/i.test(normalized)) {{
+                            score += 220;
+                        }}
+                        if (/(apply|register now|learn more)/i.test(lower)) {{
+                            score -= 120;
+                        }}
+                        return score;
+                    }};
+                    const overallLinkScore = (item) => {{
+                        if (!item) return 0;
+                        return (
+                            scoreText(item.text || '', Boolean(item.context_enriched))
+                            + jobishHrefScore(item.href || '')
+                            + jobishTextScore(item.text || '')
+                        );
+                    }};
+                    const rankedSearchInputs = () => {{
+                        const details = [];
+                        const seen = new Set();
+                        for (const node of queryAllDeep(baseRoots, ['input', 'textarea', '[role="searchbox"]', '[role="combobox"]'])) {{
+                            if (!isVisible(node)) continue;
+                            const meta = normalize([
+                                node.getAttribute('type') || '',
+                                node.getAttribute('placeholder') || '',
+                                node.getAttribute('aria-label') || '',
+                                node.getAttribute('name') || '',
+                                node.getAttribute('id') || '',
+                                node.getAttribute('role') || '',
+                            ].join(' ')).toLowerCase();
+                            if (!meta.includes('search') && !meta.includes('keyword') && !meta.includes('filter')) continue;
+                            const form = node.form || node.closest('form');
+                            const formMeta = normalize([
+                                form?.id || '',
+                                form?.getAttribute?.('name') || '',
+                                form?.getAttribute?.('action') || '',
+                                String(form?.className || ''),
+                            ].join(' ')).toLowerCase();
+                            const container = node.closest('main, [role="main"], section, article, div, form');
+                            const containerMeta = normalize([
+                                container?.id || '',
+                                String(container?.className || ''),
+                                container?.getAttribute?.('data-automation-id') || '',
+                            ].join(' ')).toLowerCase();
+                            const fieldMeta = form
+                                ? Array.from(form.querySelectorAll('input,select,textarea'))
+                                    .map((field) => normalize([
+                                        field.getAttribute('name') || '',
+                                        field.getAttribute('id') || '',
+                                        field.getAttribute('aria-label') || '',
+                                        field.getAttribute('placeholder') || '',
+                                    ].join(' ')).toLowerCase())
+                                    .join(' ')
+                                : '';
+                            const globalContainer = Boolean(
+                                node.closest('header, nav, [role="banner"], [class*="header"], [class*="nav"], [class*="menu"]')
+                            );
+                            const scoped = Boolean(
+                                (
+                                    formMeta.includes('career')
+                                    || formMeta.includes('job')
+                                    || formMeta.includes('opening')
+                                    || formMeta.includes('position')
+                                    || formMeta.includes('views-exposed-form')
+                                    || containerMeta.includes('career')
+                                    || containerMeta.includes('job')
+                                    || containerMeta.includes('opening')
+                                    || containerMeta.includes('position')
+                                    || fieldMeta.includes('department')
+                                    || fieldMeta.includes('location')
+                                    || fieldMeta.includes('keyword')
+                                ) && !globalContainer
+                            ) || Boolean(node.closest('main, [role="main"]') && !globalContainer);
+                            const fieldHint = Boolean(
+                                fieldMeta.includes('department')
+                                || fieldMeta.includes('location')
+                                || fieldMeta.includes('keyword')
+                            );
+                            const label = normalize(
+                                node.getAttribute('placeholder')
+                                || node.getAttribute('aria-label')
+                                || node.getAttribute('name')
+                                || 'search'
+                            );
+                            const key = `${{label}}::${{formMeta}}::${{containerMeta}}`;
+                            if (!label || seen.has(key)) continue;
+                            seen.add(key);
+                            const score = (scoped ? 60 : 0) + (fieldHint ? 40 : 0) + (globalContainer ? -40 : 0) + (meta.includes('keyword') ? 15 : 0);
+                            details.push({{
+                                label,
+                                scoped,
+                                global: globalContainer,
+                                field_hint: fieldHint,
+                                score,
+                                form_scope: scoped ? 'listing' : (globalContainer ? 'global' : 'generic'),
+                            }});
+                        }}
+                        details.sort((left, right) => (right.score - left.score) || Number(right.scoped) - Number(left.scoped));
+                        return details;
+                    }};
                     const collectSmartLinks = (roots, maxItems) => {{
                         const results = new Map();
                         let genericLabelCount = 0;
@@ -969,15 +1168,14 @@ class LocalCuratorRoutingMixin:
                             if (!existing || scoreText(text, enriched) > scoreText(existing.text, Boolean(existing.context_enriched))) {{
                                 results.set(href, item);
                             }}
-                            if (maxItems > 0 && results.size >= maxItems) break;
                         }}
-                        const items = Array.from(results.values());
+                        const items = Array.from(results.values()).sort((left, right) => overallLinkScore(right) - overallLinkScore(left));
                         const meaningfulLinkCount = items.filter((item) => {{
                             const normalized = normalize(item.text);
                             return Boolean(item.context_enriched) || !genericLabels.has(normalized.toLowerCase());
                         }}).length;
                         return {{
-                            items,
+                            items: maxItems > 0 ? items.slice(0, maxItems) : items,
                             genericLabelCount,
                             contextEnrichedCount,
                             meaningfulLinkCount,
@@ -1023,22 +1221,15 @@ class LocalCuratorRoutingMixin:
                             buttons.push(text);
                             if (buttons.length >= 20) break;
                         }}
-                        const searchInputs = [];
-                        for (const node of queryAllDeep(baseRoots, ['input', 'textarea', '[role="searchbox"]'])) {{
-                            if (!isVisible(node)) continue;
-                            const meta = normalize([
-                                node.getAttribute('type') || '',
-                                node.getAttribute('placeholder') || '',
-                                node.getAttribute('aria-label') || '',
-                                node.getAttribute('name') || '',
-                                node.getAttribute('id') || '',
-                                node.getAttribute('role') || '',
-                            ].join(' ')).toLowerCase();
-                            if (!meta.includes('search') && !meta.includes('keyword') && !meta.includes('filter')) continue;
-                            searchInputs.push(normalize(node.getAttribute('placeholder') || node.getAttribute('aria-label') || node.getAttribute('name') || 'search'));
-                            if (searchInputs.length >= 5) break;
-                        }}
-                        return {{ ...metadata, buttons, search_inputs: searchInputs }};
+                        const searchInputDetails = rankedSearchInputs();
+                        return {{
+                            ...metadata,
+                            buttons,
+                            search_inputs: searchInputDetails.map((item) => item.label).slice(0, 5),
+                            scoped_search_inputs: searchInputDetails.filter((item) => item.scoped).map((item) => item.label).slice(0, 5),
+                            global_search_inputs: searchInputDetails.filter((item) => item.global).map((item) => item.label).slice(0, 5),
+                            scoped_listing_form_detected: searchInputDetails.some((item) => item.scoped && item.field_hint),
+                        }};
                     }}
                     if (config.action === 'signature') {{
                         const roots = scopedRoots.length ? scopedRoots : baseRoots;
@@ -1139,7 +1330,9 @@ class LocalCuratorRoutingMixin:
                         return results;
                     }}
                     if (config.action === 'search_submit') {{
-                        const inputs = queryAllDeep(baseRoots, ['input', 'textarea', '[role="searchbox"]']).filter((node) => {{
+                        const searchInputDetails = rankedSearchInputs();
+                        if (!searchInputDetails.length) return {{ ...metadata, submitted: false, method: 'no_search_input' }};
+                        const inputs = queryAllDeep(baseRoots, ['input', 'textarea', '[role="searchbox"]', '[role="combobox"]']).filter((node) => {{
                             if (!isVisible(node)) return false;
                             const meta = normalize([
                                 node.getAttribute('type') || '',
@@ -1151,15 +1344,39 @@ class LocalCuratorRoutingMixin:
                             ].join(' ')).toLowerCase();
                             return meta.includes('search') || meta.includes('keyword') || meta.includes('filter');
                         }});
-                        if (!inputs.length) return {{ ...metadata, submitted: false, method: 'no_search_input' }};
-                        const input = inputs[0];
+                        let input = inputs[0];
+                        const preferred = searchInputDetails[0] || null;
+                        if (preferred) {{
+                            const matchingInput = inputs.find((node) => {{
+                                const label = normalize(
+                                    node.getAttribute('placeholder')
+                                    || node.getAttribute('aria-label')
+                                    || node.getAttribute('name')
+                                    || 'search'
+                                );
+                                return label === preferred.label;
+                            }});
+                            if (matchingInput) {{
+                                input = matchingInput;
+                            }}
+                        }}
+                        if (!input) return {{ ...metadata, submitted: false, method: 'no_search_input' }};
                         input.focus();
                         input.value = '';
                         input.dispatchEvent(new Event('input', {{ bubbles: true }}));
                         input.value = config.query || '';
                         input.dispatchEvent(new Event('input', {{ bubbles: true }}));
                         input.dispatchEvent(new Event('change', {{ bubbles: true }}));
-                        const submitCandidates = queryAllDeep(baseRoots, ['button', 'a', '[role="button"]', 'input[type="submit"]']);
+                        const localSubmitRoots = [];
+                        if (input.form) localSubmitRoots.push(input.form);
+                        let submitContainer = input.parentElement;
+                        let submitDepth = 0;
+                        while (submitContainer && submitDepth < 4) {{
+                            localSubmitRoots.push(submitContainer);
+                            submitContainer = submitContainer.parentElement;
+                            submitDepth += 1;
+                        }}
+                        const submitCandidates = queryAllDeep(localSubmitRoots.length ? localSubmitRoots : baseRoots, ['button', 'a', '[role="button"]', 'input[type="submit"]']);
                         for (const node of submitCandidates) {{
                             if (!isVisible(node)) continue;
                             const text = normalize(node.innerText || node.textContent || node.getAttribute('value') || node.getAttribute('aria-label') || '');
@@ -1167,16 +1384,37 @@ class LocalCuratorRoutingMixin:
                             if (!lower.includes('search') && !lower.includes('find') && !lower.includes('view all jobs') && !lower.includes('view results') && !lower.includes('apply filters')) continue;
                             try {{
                                 node.click();
-                                return {{ ...metadata, submitted: true, method: 'submitted_button' }};
+                                return {{
+                                    ...metadata,
+                                    submitted: true,
+                                    method: 'submitted_button',
+                                    scoped_used: Boolean(preferred?.scoped),
+                                    global_search_suppressed: Boolean(preferred?.scoped && searchInputDetails.some((item) => item.global)),
+                                    scoped_listing_form_detected: Boolean(searchInputDetails.some((item) => item.scoped && item.field_hint)),
+                                }};
                             }} catch {{}}
                         }}
                         if (input.form && typeof input.form.requestSubmit === 'function') {{
                             input.form.requestSubmit();
-                            return {{ ...metadata, submitted: true, method: 'submitted_form' }};
+                            return {{
+                                ...metadata,
+                                submitted: true,
+                                method: 'submitted_form',
+                                scoped_used: Boolean(preferred?.scoped),
+                                global_search_suppressed: Boolean(preferred?.scoped && searchInputDetails.some((item) => item.global)),
+                                scoped_listing_form_detected: Boolean(searchInputDetails.some((item) => item.scoped && item.field_hint)),
+                            }};
                         }}
                         input.dispatchEvent(new KeyboardEvent('keydown', {{ key: 'Enter', code: 'Enter', bubbles: true }}));
                         input.dispatchEvent(new KeyboardEvent('keyup', {{ key: 'Enter', code: 'Enter', bubbles: true }}));
-                        return {{ ...metadata, submitted: true, method: 'submitted_enter' }};
+                        return {{
+                            ...metadata,
+                            submitted: true,
+                            method: 'submitted_enter',
+                            scoped_used: Boolean(preferred?.scoped),
+                            global_search_suppressed: Boolean(preferred?.scoped && searchInputDetails.some((item) => item.global)),
+                            scoped_listing_form_detected: Boolean(searchInputDetails.some((item) => item.scoped && item.field_hint)),
+                        }};
                     }}
                     if (config.action === 'scroll') {{
                         for (const doc of docs) {{
@@ -1220,6 +1458,18 @@ class LocalCuratorRoutingMixin:
             metrics[f"{metrics_key}_last"] = value
             if value:
                 metrics[metrics_key] = max(int(metrics.get(metrics_key, 0) or 0), value)
+        if payload.get("scoped_listing_form_detected") is not None:
+            metrics["public_hub_scoped_listing_form_detected"] = bool(
+                metrics.get("public_hub_scoped_listing_form_detected")
+            ) or bool(payload.get("scoped_listing_form_detected"))
+        if payload.get("scoped_used") is not None:
+            metrics["public_hub_scoped_search_used"] = bool(metrics.get("public_hub_scoped_search_used")) or bool(
+                payload.get("scoped_used")
+            )
+        if payload.get("global_search_suppressed") is not None:
+            metrics["public_hub_global_search_suppressed"] = bool(
+                metrics.get("public_hub_global_search_suppressed")
+            ) or bool(payload.get("global_search_suppressed"))
 
     def _effective_surface_links(
         self,
@@ -1617,10 +1867,25 @@ class LocalCuratorRoutingMixin:
         current_url = page.current_url()
         if _likely_job_detail_url(current_url):
             return False
+        if _is_listing_board_url(current_url):
+            return False
+        visible = self._visible_listing_items(page, packet, max_urls=10)
+        surface_quality = self._candidate_surface_quality(visible, packet)
+        job_like_visible = 0
+        for candidate in visible:
+            normalized_text = _normalize_text(candidate.text).casefold()
+            if any(phrase in normalized_text for phrase in (*BOARD_ENTRY_STRONG_PHRASES, *BOARD_ENTRY_MEDIUM_PHRASES)) and not _likely_job_detail_url(candidate.href):
+                continue
+            if _likely_job_detail_url(candidate.href) or _looks_like_job_link_text(candidate.text):
+                job_like_visible += 1
+                continue
+            if not self._listing_relevance_skip_reason(candidate, packet):
+                job_like_visible += 1
+        if job_like_visible >= 3:
+            return False
         if self._best_board_entry_candidate(page, packet) is not None:
             return True
-        visible = self._visible_listing_items(page, packet, max_urls=10)
-        return self._candidate_surface_quality(visible, packet) != "job_dominant"
+        return surface_quality == "nav_dominant"
 
     def _listing_surface_like(self, page: BrowserSession, packet: Dict[str, Any]) -> bool:
         current_url = page.current_url() or str(packet.get("target_url") or "")
@@ -1848,18 +2113,57 @@ class LocalCuratorRoutingMixin:
             packet_type=str(packet.get("packet_type") or ""),
         )
 
-    def _evaluate_candidates_via_llm(
+    def _routing_candidate_sort_key(self, candidate: Dict[str, Any]) -> tuple[float, int]:
+        """Keep deterministic board-entry ranking [selection ordering] stable across runs and backends."""
+
+        return (
+            float(candidate.get("structural_priority") or 0.0),
+            -int(candidate.get("element_index", 0) or 0),
+        )
+
+    def _board_entry_candidate_is_listing_surface(
+        self,
+        candidate: Dict[str, Any],
+        *,
+        current_url: str,
+    ) -> bool:
+        """Recognize listing/search entry targets [listing surface] so Curator enters the board before any one detail page."""
+
+        target_url = str(candidate.get("resolved_href") or candidate.get("href") or "")
+        if not target_url or bool(candidate.get("nav_like")) or bool(candidate.get("likely_job_detail")):
+            return False
+        if float(candidate.get("structural_priority") or 0.0) <= 0 and not bool(candidate.get("routing_scope_override_applied")):
+            return False
+        if not (bool(candidate.get("same_domain")) or _hostname_in_employer_scope(current_url, target_url)):
+            return False
+        normalized_text = _normalize_text(candidate.get("text")).casefold()
+        normalized_url = _clean_url_target(target_url).casefold()
+        listing_route_hints = (
+            "/jobs",
+            "/openings",
+            "/positions",
+            "/job-search",
+            "/job-listing",
+            "/open-positions",
+            "/search",
+        )
+        if any(phrase in normalized_text for phrase in (*BOARD_ENTRY_STRONG_PHRASES, *BOARD_ENTRY_MEDIUM_PHRASES)):
+            return True
+        if any(hint in normalized_url for hint in listing_route_hints):
+            return True
+        if any(token in normalized_text for token in ("search jobs", "search careers", "view jobs", "all jobs", "job listing")):
+            return True
+        return False
+
+    def _select_board_entry_candidate(
         self,
         candidates_list: List[Dict[str, Any]],
         *,
         current_url: str,
-        visited_routing_urls: List[str],
-        failed_routing_targets: List[str],
         packet_type: str,
-        frontend_provider: str = "",
-        ats_hints: List[str] | None = None,
     ) -> Optional[Dict[str, Any]]:
-        del visited_routing_urls, failed_routing_targets, packet_type, frontend_provider, ats_hints
+        """Choose one routed target [board entry selection] and annotate why it won so telemetry stays human-reviewable."""
+
         candidates = [dict(item) for item in candidates_list if isinstance(item, dict)]
         if not candidates:
             return None
@@ -1869,6 +2173,47 @@ class LocalCuratorRoutingMixin:
                 selected["selection_notes"] = list(
                     dict.fromkeys([*list(selected.get("selection_notes") or []), "selected_by_stub:ats_hosted"])
                 )
+                selected["routing_listing_surface_preference_applied"] = False
+                selected["routing_preferred_surface_kind"] = "ats_hosted_non_detail"
+                selected["routing_suppressed_detail_candidate_count"] = 0
+                return selected
+        listing_surface_preference_applies = str(packet_type or "") == "career_page"
+        if listing_surface_preference_applies:
+            listing_surface_candidates = [
+                candidate
+                for candidate in candidates
+                if self._board_entry_candidate_is_listing_surface(candidate, current_url=current_url)
+            ]
+            detail_candidates = [
+                candidate
+                for candidate in candidates
+                if bool(candidate.get("likely_job_detail"))
+                and not bool(candidate.get("nav_like"))
+                and (
+                    bool(candidate.get("same_domain"))
+                    or _hostname_in_employer_scope(
+                        current_url,
+                        str(candidate.get("resolved_href") or candidate.get("href") or ""),
+                    )
+                )
+                and float(candidate.get("structural_priority") or 0.0) > 0
+            ]
+            if listing_surface_candidates and detail_candidates:
+                selected = max(listing_surface_candidates, key=self._routing_candidate_sort_key)
+                selected = dict(selected)
+                selected["selection_notes"] = list(
+                    dict.fromkeys(
+                        [
+                            *list(selected.get("selection_notes") or []),
+                            "listing_surface_preferred_over_detail",
+                            "detail_candidate_suppressed",
+                            "selected_by_stub:same_domain_listing_surface",
+                        ]
+                    )
+                )
+                selected["routing_listing_surface_preference_applied"] = True
+                selected["routing_preferred_surface_kind"] = "listing_surface"
+                selected["routing_suppressed_detail_candidate_count"] = len(detail_candidates)
                 return selected
         same_domain_candidates = [
             candidate
@@ -1878,17 +2223,16 @@ class LocalCuratorRoutingMixin:
             and float(candidate.get("structural_priority") or 0.0) > 0
         ]
         if same_domain_candidates:
-            selected = max(
-                same_domain_candidates,
-                key=lambda item: (
-                    float(item.get("structural_priority") or 0.0),
-                    -int(item.get("element_index", 0) or 0),
-                ),
-            )
+            selected = max(same_domain_candidates, key=self._routing_candidate_sort_key)
             selected = dict(selected)
             selected["selection_notes"] = list(
                 dict.fromkeys([*list(selected.get("selection_notes") or []), "selected_by_stub:same_domain_structural"])
             )
+            selected["routing_listing_surface_preference_applied"] = False
+            selected["routing_preferred_surface_kind"] = (
+                "detail_surface" if bool(selected.get("likely_job_detail")) else "same_domain_structural"
+            )
+            selected["routing_suppressed_detail_candidate_count"] = 0
             return selected
         employer_scope_candidates = []
         for candidate in candidates:
@@ -1901,19 +2245,36 @@ class LocalCuratorRoutingMixin:
                 continue
             employer_scope_candidates.append(candidate)
         if employer_scope_candidates:
-            selected = max(
-                employer_scope_candidates,
-                key=lambda item: (
-                    float(item.get("structural_priority") or 0.0),
-                    -int(item.get("element_index", 0) or 0),
-                ),
-            )
+            selected = max(employer_scope_candidates, key=self._routing_candidate_sort_key)
             selected = dict(selected)
             selected["selection_notes"] = list(
                 dict.fromkeys([*list(selected.get("selection_notes") or []), "selected_by_stub:employer_scope_structural"])
             )
+            selected["routing_listing_surface_preference_applied"] = False
+            selected["routing_preferred_surface_kind"] = (
+                "detail_surface" if bool(selected.get("likely_job_detail")) else "employer_scope_structural"
+            )
+            selected["routing_suppressed_detail_candidate_count"] = 0
             return selected
         return None
+
+    def _evaluate_candidates_via_llm(
+        self,
+        candidates_list: List[Dict[str, Any]],
+        *,
+        current_url: str,
+        visited_routing_urls: List[str],
+        failed_routing_targets: List[str],
+        packet_type: str,
+        frontend_provider: str = "",
+        ats_hints: List[str] | None = None,
+    ) -> Optional[Dict[str, Any]]:
+        del visited_routing_urls, failed_routing_targets, frontend_provider, ats_hints
+        return self._select_board_entry_candidate(
+            candidates_list,
+            current_url=current_url,
+            packet_type=packet_type,
+        )
 
     def _extract_ats_targets_from_html(self, html: str) -> List[str]:
         rendered = str(html or "")
@@ -1932,16 +2293,261 @@ class LocalCuratorRoutingMixin:
             targets.append(f"https://jobs.lever.co/{match}")
         return list(dict.fromkeys([str(item).strip() for item in targets if str(item).strip()]))
 
+    def _fallback_listing_text_from_jobish_url(self, url: str) -> str:
+        """Derive readable link text [URL-derived title] when the page exposes a job URL but not a usable anchor label."""
+
+        cleaned = _clean_url_target(url)
+        if not cleaned:
+            return ""
+        parsed = urlparse(cleaned)
+        segments = [unquote(segment) for segment in parsed.path.split("/") if segment]
+        if not segments:
+            return ""
+        tail = str(segments[-1] or "").strip()
+        if not tail:
+            return ""
+        if not (_likely_job_detail_url(cleaned) or _looks_like_structured_job_tail(tail)):
+            return ""
+        rendered = re.sub(r"[-_]+", " ", tail)
+        rendered = re.sub(r"\b\d{4,}\b", " ", rendered)
+        rendered = re.sub(r"\b(job|jobs|posting|postings|career|careers)\b", " ", rendered, flags=re.IGNORECASE)
+        rendered = _normalize_text(rendered).strip(" -/")
+        if len(rendered.split()) < 2:
+            return ""
+        return rendered.title()
+
+    def _html_listing_link_records(
+        self,
+        page: BrowserSession,
+        *,
+        limit: int = 240,
+    ) -> List[Dict[str, Any]]:
+        """Extract job-shaped anchors [HTML fallback] from the current page when live DOM link probes miss public-hub listings."""
+
+        current_url_getter = getattr(page, "current_url", None)
+        current_url = _clean_url_target(current_url_getter() if callable(current_url_getter) else "")
+        if not current_url or _likely_job_detail_url(current_url):
+            return []
+        rendered = self._page_html_text(page)
+        if not rendered:
+            return []
+        anchor_pattern = re.compile(
+            r"<a\b(?P<attrs>[^>]*?\bhref\s*=\s*(?P<quote>['\"])(?P<href>.*?)(?P=quote)[^>]*)>(?P<body>.*?)</a>",
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        records: List[Dict[str, Any]] = []
+        seen_hrefs: set[str] = set()
+        for match in anchor_pattern.finditer(rendered):
+            raw_href = html_lib.unescape(str(match.group("href") or "")).strip()
+            if not raw_href or raw_href.startswith("#") or raw_href.casefold().startswith(("javascript:", "mailto:", "tel:")):
+                continue
+            href = _clean_url_target(urljoin(current_url, raw_href))
+            if not href or href in seen_hrefs:
+                continue
+            if not (_hostname_in_employer_scope(current_url, href) or _ats_platform_from_url(href)):
+                continue
+            attrs = str(match.group("attrs") or "")
+            label_match = re.search(
+                r"""\b(?:aria-label|title)\s*=\s*(["'])(?P<label>.*?)\1""",
+                attrs,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            label = html_lib.unescape(str(label_match.group("label") or "")) if label_match else ""
+            body = html_lib.unescape(str(match.group("body") or ""))
+            body_text = _normalize_text(re.sub(r"<[^>]+>", " ", body))
+            text = _normalize_text(label) or body_text or self._fallback_listing_text_from_jobish_url(href)
+            if not text and not (_likely_job_detail_url(href) or _ats_platform_from_url(href)):
+                continue
+            seen_hrefs.add(href)
+            records.append(
+                {
+                    "href": href,
+                    "text": text,
+                    "surface_kind": "html_fallback",
+                    "frame_url": current_url,
+                    "context_enriched": False,
+                    "html_fallback": True,
+                }
+            )
+            if len(records) >= limit:
+                break
+        return records
+
+    def _current_surface_listing_item_priority(self, item: Dict[str, Any], *, current_url: str) -> tuple[int, int, int]:
+        """Rank listing links [candidate priority] so job-detail and ATS targets beat generic employer navigation on public hubs."""
+
+        href = _clean_url_target(item.get("href"))
+        text = _normalize_text(item.get("text"))
+        score = 0
+        if _ats_platform_from_url(href):
+            score += 240
+        if _likely_job_detail_url(href):
+            score += 180
+        elif _career_surface_url(href):
+            score += 40
+        if _looks_like_job_link_text(text):
+            score += 120
+        if _hostname_in_employer_scope(current_url, href):
+            score += 40
+        if bool(item.get("context_enriched")):
+            score += 15
+        if bool(item.get("html_fallback")):
+            score += 20
+        return score, len(text), len(href)
+
+    def _current_surface_listing_link_items(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any] | None = None,
+        scoped: bool = True,
+        limit: int = 200,
+    ) -> List[Dict[str, Any]]:
+        """Merge live and HTML link evidence [listing fallback] so public careers hubs stay deterministic across browser backends."""
+
+        items = self._effective_surface_links(page, metrics=metrics, scoped=scoped, limit=limit)
+        current_url_getter = getattr(page, "current_url", None)
+        current_url_value = current_url_getter() if callable(current_url_getter) else packet.get("target_url")
+        current_url = _clean_url_target(current_url_value or packet.get("target_url"))
+        if str(packet.get("packet_type") or "") != "career_page" or not current_url or _likely_job_detail_url(current_url):
+            return items
+        html_items = self._html_listing_link_records(page, limit=max(limit, 240))
+        if not html_items:
+            return items
+        if metrics is not None:
+            metrics["public_hub_html_listing_fallback_used"] = True
+            metrics["public_hub_html_job_anchor_count"] = max(
+                int(metrics.get("public_hub_html_job_anchor_count", 0) or 0),
+                len(html_items),
+            )
+        merged: Dict[str, Dict[str, Any]] = {}
+        for item in [*html_items, *items]:
+            if not isinstance(item, dict):
+                continue
+            href = _clean_url_target(item.get("href"))
+            if not href:
+                continue
+            candidate = dict(item)
+            if not _normalize_text(candidate.get("text")):
+                candidate["text"] = self._fallback_listing_text_from_jobish_url(href)
+            existing = merged.get(href)
+            if existing is None:
+                merged[href] = candidate
+                continue
+            if self._current_surface_listing_item_priority(candidate, current_url=current_url) > self._current_surface_listing_item_priority(
+                existing,
+                current_url=current_url,
+            ):
+                merged[href] = candidate
+        ranked = sorted(
+            merged.values(),
+            key=lambda item: self._current_surface_listing_item_priority(item, current_url=current_url),
+            reverse=True,
+        )
+        return ranked[:limit]
+
+    def _surface_outbound_ats_targets(
+        self,
+        page: BrowserSession,
+        *,
+        metrics: Dict[str, Any] | None = None,
+        scoped: bool = True,
+        limit: int = 200,
+    ) -> List[str]:
+        """Collect visible outbound ATS links [outbound ATS harvest] from the live surface before broader fallback search."""
+
+        targets: List[str] = []
+        for item in self._effective_surface_links(page, metrics=metrics, scoped=scoped, limit=limit):
+            href = _clean_url_target(item.get("href"))
+            if href and _ats_platform_from_url(href):
+                targets.append(href)
+        for item in self._html_listing_link_records(page, limit=limit):
+            href = _clean_url_target(item.get("href"))
+            if href and _ats_platform_from_url(href):
+                targets.append(href)
+        return list(dict.fromkeys(targets))
+
+    def _public_hub_visible_listing_evidence(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any] | None = None,
+        limit: int = 120,
+    ) -> Dict[str, Any]:
+        """Summarize live listing evidence [public-hub evidence] so discovery can prefer current-page jobs over generic search."""
+
+        controls = self._career_page_navigation_controls(page, metrics=metrics)
+        links = self._current_surface_listing_link_items(page, packet, metrics=metrics, scoped=True, limit=limit)
+        current_url = str(page.current_url() or packet.get("target_url") or "")
+        visible_job_anchor_count = 0
+        for item in links:
+            href = _clean_url_target(item.get("href"))
+            text = _normalize_text(item.get("text"))
+            if not href:
+                continue
+            if _ats_platform_from_url(href):
+                visible_job_anchor_count += 1
+                continue
+            if _likely_job_detail_url(href) and (
+                _normalized_hostname_for_compare(href) == _normalized_hostname_for_compare(current_url)
+                or _hostname_in_employer_scope(current_url, href)
+            ):
+                visible_job_anchor_count += 1
+                continue
+            if text and not self._listing_url_rejection_reason(current_url, href, text, packet):
+                visible_job_anchor_count += 1
+        scoped_listing_form_detected = bool(controls.get("scoped_listing_form_detected"))
+        explicit_ats_link_count = len(self._surface_outbound_ats_targets(page, metrics=metrics, scoped=True, limit=limit))
+        evidence = {
+            "visible_job_anchor_count": int(visible_job_anchor_count),
+            "explicit_ats_link_count": int(explicit_ats_link_count),
+            "scoped_listing_form_detected": bool(scoped_listing_form_detected),
+            "strong_visible_listing_evidence": bool(
+                explicit_ats_link_count > 0
+                or visible_job_anchor_count >= 3
+                or (visible_job_anchor_count >= 1 and scoped_listing_form_detected)
+            ),
+        }
+        if metrics is not None:
+            metrics["public_hub_visible_job_anchor_count"] = max(
+                int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0),
+                int(evidence["visible_job_anchor_count"]),
+            )
+            metrics["public_hub_scoped_listing_form_detected"] = bool(
+                metrics.get("public_hub_scoped_listing_form_detected")
+            ) or bool(scoped_listing_form_detected)
+        return evidence
+
+    def _public_hub_should_prefer_visible_listing_evidence(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any] | None = None,
+    ) -> bool:
+        """Return whether the current public careers page [listing hub] already shows enough job evidence to skip generic search first."""
+
+        if str(packet.get("packet_type") or "") != "career_page":
+            return False
+        evidence = self._public_hub_visible_listing_evidence(page, packet, metrics=metrics)
+        return bool(evidence.get("strong_visible_listing_evidence"))
+
     def _discovered_ats_targets(self, page: BrowserSession) -> List[str]:
         targets: List[str] = []
-        current_url = page.current_url()
+        current_url_getter = getattr(page, "current_url", None)
+        current_url = current_url_getter() if callable(current_url_getter) else ""
         if current_url:
             targets.append(current_url)
         targets.extend(self._page_frame_urls(page))
-        for item in page.collect_links():
-            href = str(item.get("href") or "").strip()
-            if href:
-                targets.append(href)
+        targets.extend(self._surface_outbound_ats_targets(page, scoped=True, limit=200))
+        collect_links = getattr(page, "collect_links", None)
+        if callable(collect_links):
+            for item in collect_links():
+                href = str(item.get("href") or "").strip()
+                if href:
+                    targets.append(href)
         targets.extend(self._extract_ats_targets_from_html(self._page_html_text(page)))
         return [item for item in dict.fromkeys(targets) if _ats_platform_from_url(item)]
 

@@ -1,13 +1,29 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import html
 import json
-from datetime import datetime
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .contracts import to_legacy_evaluated_records, write_json
+from .contracts import to_legacy_evaluated_records, utc_now_iso, write_json
 
 
 def _score_text(score: Any) -> str:
@@ -419,7 +435,7 @@ def write_weekly_report(reports_dir: Path, target_date: str) -> Dict[str, Path]:
             "batch_type": "weekly_evaluated_batch_v2",
             "run": {
                 "date": target_date,
-                "generated_at": datetime.utcnow().replace(microsecond=0).isoformat() + "Z",
+                "generated_at": utc_now_iso(),
                 "source_files": source_files,
             },
             "records": weekly_records,

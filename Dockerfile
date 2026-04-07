@@ -16,5 +16,5 @@ RUN pip install --no-cache-dir \
 # Ensure Chromium is available for the local Curator path.
 RUN python -m playwright install chromium
 
-# The repo will normally be bind-mounted at /workspace from Unraid.
+# The repo will normally be bind-mounted at /workspace from a self-hosted Linux runtime.
 CMD ["bash", "-lc", "cd /workspace && sleep infinity"]

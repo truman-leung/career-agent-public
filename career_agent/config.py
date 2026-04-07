@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import copy
@@ -21,7 +38,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "manifests_dir": "data/manifests",
         "logs_dir": "logs",
         "ats_hint_cache_path": "data/staging/ats_hint_cache.json",
-        "context_dir": "Context",
+        "context_dir": "Profiles/default",
         "profiles_dir": "Profiles",
         "strategy_dir": "Strategy Agent",
     },
@@ -34,7 +51,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     },
     "curator": {
         "backend": "external_agent",
-        "workflow": ".agent/workflows/run-curator.md",
+        "workflow": "docs/public_placeholders/curator_workflow.md",
         "build_skip_list": True,
         "validate_environment": True,
         "final_snapshot_debug_enabled": False,
@@ -68,7 +85,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "temperature": 0.3,
         "max_output_tokens": 16384,
         "timeout_seconds": 600,
-        "prompt_file": "Strategy Agent/cynical_hiring_manager.md",
+        "prompt_file": "docs/public_placeholders/strategist_prompt.md",
         "evidence_selection": {
             "default_budget_chars": 4500,
             "soft_overflow_chars": 400,
@@ -105,7 +122,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "backend": "ollama",
         "base_url": "http://YOUR-OLLAMA-HOST:11434",
         "api_key": "local",
-        "model": "your-local-strategist-model",
+        "model": "your-local-curator-model",
         "context_window_tokens": 16384,
         "flash_attention": True,
         "kv_cache_type": "q4_0",

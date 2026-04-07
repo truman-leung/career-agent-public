@@ -1,14 +1,17 @@
-# Career Logic — System Configuration
+# Career Logic — Starter Template
 
 > **Document Type:** Agent Configuration File
-> **Consumers:** Curator (Ingestion Agent), Strategist (Reasoning Agent), Orchestrator
-> **Status:** Starter Template
+> **Consumers:** Source Capture, Structured Review, Historical Orchestration
+> **Status:** Public Starter Template
 > **Owner:** Replace with candidate name
+
+This public starter file is intentionally generic. Replace the candidate-specific values before
+using it for a real search workflow.
 
 ## 1. Candidate Profile
 
 | Attribute | Value |
-|---|---|
+| --- | --- |
 | Name | Replace with candidate name |
 | Current Role | Replace with current role |
 | Current All-In TC | Replace with compensation |
@@ -22,30 +25,26 @@
 ### 2.1 Hard Floors & Targets
 
 | Rule | Value | Notes |
-|---|---|---|
-| **Base salary floor** | $0 CAD | Replace with the candidate minimum |
-| **Total compensation target** | $0 CAD | Replace with target total compensation |
-| **USD conversion** | 1.35 CAD/USD | Replace if needed |
-| **STRATEGIC LATERAL OVERRIDE** | **$0–$0 TC** | Replace only if lateral moves can make strategic sense |
+| --- | --- | --- |
+| **Base salary floor** | $0 CAD | Replace with the candidate minimum. |
+| **Total compensation target** | $0 CAD | Replace with the candidate target. |
+| **USD conversion** | 1.35 CAD/USD | Replace if needed. |
+| **STRATEGIC LATERAL OVERRIDE** | **$0-$0 TC** | Replace only if lateral moves can make strategic sense. |
 
 ## 3. Seniority Rules
 
 ### 3.2 Title Include List
 
-
-
-> Managed by `career-agent sync-career-logic`. Edit Section 14 JSON instead of this list.
+> Keep this prose aligned with Section 14 JSON if you customize the template.
 
 - Product Manager
-- Product Lead
-- Technical PM
-- Technical Product Manager
+- Product Operations
+- Business Systems Analyst
+- Program Manager
 
 ### 3.3 Title Exclude List
 
-
-
-> Managed by `career-agent sync-career-logic`. Edit Section 14 JSON instead of this list.
+> Keep this prose aligned with Section 14 JSON if you customize the template.
 
 - Director
 - VP
@@ -57,15 +56,6 @@
 - Intern
 - Co-op
 - Entry Level
-- Systems Administrator
-- SysAdmin
-- Member of Technical Staff
-- MTS
-- IT Support
-- Infrastructure
-- Infrastructure Engineer
-- Site Reliability
-- SRE
 
 ## 5. Tier Registry
 
@@ -74,22 +64,20 @@
 **Tier 1A — Example Tier:**
 
 | Company | Career Page URL | ATS Platform | Notes |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Example Company | `https://example.com/careers` | Greenhouse | Replace with a real target company. |
 
 ## 9. LinkedIn Search Configuration
 
 | Parameter | Values |
-|---|---|
-| **Keywords** | "Senior Product Manager", "Technical Product Manager" |
-| **Locations** | Toronto / Canada |
-| **Recency** | `r86400` |
-| **Seniority** | `4` |
-| **Job type** | `F`, `C` |
+| --- | --- |
+| **Keywords** | "Product Manager", "Business Systems Analyst" |
+| **Locations** | Replace with target locations |
+| **Recency** | `r604800` |
+| **Seniority** | `4`, `5` |
+| **Job type** | `F` |
 
 ## 14. Machine-Parseable L0 Rules
-
-This section is consumed by `scripts/l0_filter.py`. Keep it in sync with the human-readable rules above.
 
 ```json
 {
@@ -97,10 +85,10 @@ This section is consumed by `scripts/l0_filter.py`. Keep it in sync with the hum
   "tc_target_cad": 0,
   "usd_to_cad_rate": 1.35,
   "lateral_range_cad": [0, 0],
-  "lateral_eligible_tiers": ["1A", "1C", "1D", "2"],
-  "title_exclude": ["Director", "VP", "Vice President", "Chief", "Head of", "Junior", "Associate", "Intern", "Co-op", "Entry Level", "Systems Administrator", "SysAdmin", "Member of Technical Staff", "MTS", "IT Support", "Infrastructure", "Infrastructure Engineer", "Site Reliability", "SRE"],
-  "title_include": ["Product Manager", "Product Lead", "Technical PM", "Technical Product Manager"],
-  "seniority_include": ["Senior", "Staff", "Principal", "Lead"],
+  "lateral_eligible_tiers": ["1A", "1B", "1C", "2"],
+  "title_exclude": ["Director", "VP", "Vice President", "Chief", "Head of", "Junior", "Associate", "Intern", "Co-op", "Entry Level"],
+  "title_include": ["Product Manager", "Product Operations", "Business Systems Analyst", "Program Manager"],
+  "seniority_include": ["Senior", "Lead", "Principal", "Manager"],
   "domain_exclude_keywords": [],
   "location_exclude_onsite_outside": "CA",
   "flagged_companies": {},

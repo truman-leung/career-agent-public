@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import json
@@ -9,6 +26,7 @@ from .contracts import SCHEMA_VERSION
 
 
 def build_strategist_system_prompt(prompt_file: Path | None = None) -> str:
+    """Keep the live strategist system prompt aligned to the active runtime contract while allowing a curated policy reference to extend it."""
     base = (
         "You are the Strategist for the Career Agent. "
         "You evaluate job records as a cynical hiring manager, not an advocate. "
@@ -55,6 +73,7 @@ def build_input_record(
     normalized_job_key: str | None = None,
     alias_record_ids: List[str] | None = None,
 ) -> Dict[str, Any]:
+    """Reduce one canonical filtered record into the compact evaluator input so every strategist backend sees the same stable facts."""
     job = record.get("job", {})
     payload = {
         "record_id": record["record_id"],
@@ -87,6 +106,7 @@ def build_record_response_template(
     normalized_job_key: str,
     alias_record_ids: List[str],
 ) -> Dict[str, Any]:
+    """Give the evaluator an exact single-record JSON contract so Python can validate field ownership without guessing."""
     return {
         "schema_version": SCHEMA_VERSION,
         "batch_type": "strategist_record_evaluation_v2",
@@ -148,6 +168,7 @@ def build_record_user_message(
     template: Dict[str, Any],
     evidence_label: str = "Evidence Pack",
 ) -> str:
+    """Package one strategist job into a single evaluator request so manual and automated runs reinforce the same scoring posture."""
     return (
         "Evaluate exactly one job record and return exactly one JSON object matching the response template.\n\n"
         "Scoring posture:\n"
@@ -176,6 +197,7 @@ def build_record_user_message(
 
 
 def build_manual_prompt(system_prompt: str, user_message: str) -> str:
+    """Render one copy-pastable strategist prompt so chat-based manual runs preserve the same contract as automated execution."""
     return (
         "Start a brand-new strategist session for this job only.\n"
         "Return JSON only. Do not return markdown, prose framing, or code fences.\n\n"
@@ -187,6 +209,7 @@ def build_manual_prompt(system_prompt: str, user_message: str) -> str:
 
 
 def strip_json_fences(text: str) -> str:
+    """Normalize fenced chat responses into raw JSON text so validation can treat manual and automated outputs the same way."""
     stripped = text.strip()
     if stripped.startswith("```"):
         lines = stripped.splitlines()
@@ -199,14 +222,17 @@ def strip_json_fences(text: str) -> str:
 
 
 def _compact_json(payload: Any) -> str:
+    """Render dense JSON blocks so strategist prompts spend tokens on evidence rather than pretty-print whitespace."""
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
 
 def _normalise_lines(text: str) -> List[str]:
+    """Collapse freeform JD text into stripped logical lines so section heuristics behave predictably across sources."""
     return [line.strip() for line in re.split(r"\n+", text) if line.strip()]
 
 
 def _extract_section(text: str, headings: List[str], all_headings: List[str], max_chars: int) -> str | None:
+    """Recover the most relevant JD subsection by heading so compact prompts keep high-signal requirements without full-text expansion."""
     lower_text = text.lower()
     matches = []
     for heading in headings:
@@ -227,6 +253,7 @@ def _extract_section(text: str, headings: List[str], all_headings: List[str], ma
 
 
 def _keyword_lines(lines: List[str], keywords: List[str], max_lines: int) -> str | None:
+    """Surface high-risk signal lines when headings are weak so prompt compaction still preserves constraints and requirement cues."""
     matches = [line for line in lines if any(keyword in line.lower() for keyword in keywords)]
     if not matches:
         return None
@@ -234,12 +261,14 @@ def _keyword_lines(lines: List[str], keywords: List[str], max_lines: int) -> str
 
 
 def _clip(text: str, limit: int) -> str:
+    """Bound prompt fragments to deterministic lengths so evidence budgets stay stable across runs and models."""
     if len(text) <= limit:
         return text
     return text[: limit - 1].rstrip() + "…"
 
 
 def _build_compact_jd(raw_description: str) -> Dict[str, Any]:
+    """Compress raw JD text into a stable excerpt bundle so strategist prompting keeps the highest-signal context within budget."""
     text = raw_description.strip()
     if not text:
         return {"excerpt_chars": 0, "sections_present": [], "excerpt": ""}

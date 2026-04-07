@@ -1,103 +1,84 @@
 {
   "known_gaps": [
-    "No quota-carrying sales leadership background; strongest proof is systems ownership, process design, and operational analysis.",
-    "No deep hands-on software engineering execution; technical work is systems administration, reporting, workflow configuration, and testing.",
-    "No executive-level people-management tenure for director roles."
+    "No formal product manager title ownership yet; strongest proof is business analysis, implementation, and operations delivery.",
+    "No deep hands-on software engineering execution; technical work is requirements, integration coordination, data mapping, and testing.",
+    "No direct clinical licensure or bedside care experience; only workflow and operational exposure to regulated service processes."
   ],
   "tag_aliases": {
-    "revops_systems": {
+    "health_regulatory_policy": {
       "phrases": [
-        "crm administration",
-        "field definitions",
-        "gtm systems",
-        "lead routing",
-        "salesforce",
-        "hubspot"
+        "clinical workflow",
+        "health platform",
+        "health system",
+        "patient access",
+        "privacy impact assessment",
+        "regulatory readiness"
       ],
       "tokens": [
-        "crm",
-        "cpq",
-        "revops",
-        "routing",
-        "salesforce",
-        "systems"
+        "clinical",
+        "claims",
+        "health",
+        "payer",
+        "provider",
+        "regulatory"
       ]
     },
-    "customer_lifecycle_ops": {
+    "public_sector_budget_investment": {
       "phrases": [
-        "customer onboarding",
-        "renewal handoff",
-        "service level",
-        "support escalation",
-        "implementation backlog"
+        "benefit realization",
+        "business case",
+        "funding request",
+        "investment memo",
+        "procurement inputs"
       ],
       "tokens": [
-        "onboarding",
-        "renewal",
-        "retention"
+        "budget",
+        "funding",
+        "procurement"
       ]
     },
-    "analytics_experimentation": {
+    "governance_accountability_oversight": {
       "phrases": [
-        "dashboard logic",
-        "forecast review",
-        "pipeline aging",
-        "sql reporting",
-        "weekly operating reviews"
+        "audit response",
+        "decision log",
+        "executive briefing",
+        "governance committee",
+        "risk register"
       ],
       "tokens": [
-        "dashboard",
-        "forecast",
-        "reporting",
-        "sql"
+        "audit",
+        "governance",
+        "oversight"
       ]
     },
-    "process_automation": {
+    "workflow_process_improvement": {
       "phrases": [
-        "approval workflow",
-        "automation design",
-        "playbook updates",
-        "quote approval",
-        "workflow prototype"
+        "current-state",
+        "future-state",
+        "process mapping",
+        "workflow redesign"
       ],
       "tokens": [
-        "automation",
-        "playbook",
+        "bpmn",
+        "process",
         "workflow"
-      ]
-    },
-    "cross_functional_delivery": {
-      "phrases": [
-        "rollout planning",
-        "stakeholder alignment",
-        "training materials",
-        "uat coordination",
-        "vendor comparison"
-      ],
-      "tokens": [
-        "delivery",
-        "rollout",
-        "uat"
       ]
     }
   },
   "phrase_aliases": {
-    "crm hygiene": "revops_systems",
-    "renewal timing": "customer_lifecycle_ops",
-    "weekly business review": "analytics_experimentation",
-    "quote approval": "process_automation",
-    "training notes": "cross_functional_delivery"
+    "case management vendor": "platform_api_developer",
+    "service-level metrics": "analytics_experimentation",
+    "training sign-off": "stakeholder_engagement_equity"
   },
   "core_evidence_family_priority": [
-    "revops_systems",
-    "customer_lifecycle_ops",
+    "health_regulatory_policy",
+    "public_sector_budget_investment",
+    "governance_accountability_oversight",
     "analytics_experimentation",
-    "process_automation",
-    "cross_functional_delivery"
+    "platform_api_developer"
   ],
   "selector_notes": [
-    "Bias toward evidence that shows Jordan can bridge systems ownership, process clarity, and operational execution.",
-    "Do not over-credit direct sales leadership or software engineering ownership beyond what the evidence cards directly prove.",
-    "Prefer evidence that names measurable workflow improvement, reporting discipline, or cross-functional rollout execution."
+    "Bias toward evidence that shows Casey can bridge workflow operations, structured analysis, and regulated delivery.",
+    "Do not over-credit product strategy or engineering ownership beyond what the evidence cards directly prove."
   ]
 }

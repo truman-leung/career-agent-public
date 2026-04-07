@@ -1,20 +1,20 @@
 # DEFAULT CANDIDATE
 
-Primary location | email@example.com | [LinkedIn](https://linkedin.com)
+Replace with location | email@example.com | [LinkedIn](https://linkedin.com/in/example)
 
 ---
 
-## CAREER CONTEXT & STRATEGY [INTERNAL — NOT FOR DISTRIBUTION]
+## Career Context and Positioning
 
 **Positioning:** Replace with the candidate's primary positioning.
 
-**Comp target:** Replace with target compensation range.
+**Comp target:** Replace with the candidate's real target compensation range.
 
 **Perception risks to manage:** Replace with the candidate's real risks and narrative concerns.
 
 **Authenticity principle:** Only include claims the candidate can defend in conversation.
 
-## EXECUTIVE SUMMARY LIBRARY
+## Executive Summary Library
 
 **Option 1 — Primary Narrative**
 
@@ -22,18 +22,18 @@ Replace with a concise executive summary matched to the candidate's target roles
 
 `[PRIMARY] [PLATFORM]`
 
-## CORE COMPETENCIES & SKILLS LIBRARY
+## Core Competencies & Skills Library
 
 - Replace with a provable competency bullet.
 
-## PROFESSIONAL EXPERIENCE
+## Professional Experience
 
 - Replace with a provable experience bullet.
 
-## TECHNICAL PROJECTS & HOME LAB
+## Technical Projects & Home Lab
 
 - Replace with a provable technical project bullet.
 
-## EDUCATION, CERTIFICATIONS & AWARDS
+## Education, Certifications & Awards
 
 - Replace with education, certification, or award evidence.

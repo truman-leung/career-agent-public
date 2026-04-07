@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import copy
@@ -19,6 +36,7 @@ SEVERE_CAPS = {
 
 
 def _safe_float(value: Any, default: float = 0.0) -> float:
+    """Normalize mixed numeric inputs into floats so ranking math stays deterministic when evaluator fields are sparse or malformed."""
     try:
         return float(value)
     except (TypeError, ValueError):
@@ -26,6 +44,7 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
 
 
 def _timestamp_value(value: Any) -> float:
+    """Convert optional timestamps into sortable numeric values so recency tie-breaks remain stable across duplicate records."""
     if not value:
         return float("-inf")
     text = str(value).replace("Z", "+00:00")
@@ -36,10 +55,12 @@ def _timestamp_value(value: Any) -> float:
 
 
 def _normalize_string(value: Any) -> str:
+    """Collapse freeform display text into a comparable token so fallback identity keys are resilient to whitespace and case drift."""
     return re.sub(r"\s+", " ", str(value or "").strip().lower())
 
 
 def normalize_job_url(value: Any) -> str | None:
+    """Reduce job URLs to a stable host/path fingerprint so duplicate postings survive tracking-parameter noise."""
     text = str(value or "").strip()
     if not text:
         return None
@@ -52,6 +73,7 @@ def normalize_job_url(value: Any) -> str | None:
 
 
 def normalize_external_id(value: Any) -> str | None:
+    """Strip provider-specific prefixes from external ids so canonicalization can compare the durable record key only."""
     text = str(value or "").strip()
     if not text:
         return None
@@ -63,6 +85,7 @@ def normalize_external_id(value: Any) -> str | None:
 
 
 def normalized_job_key(record: Dict[str, Any]) -> str:
+    """Choose the strongest available job identity so canonical strategist work happens once per real opportunity."""
     job = record.get("job", {})
     url_key = normalize_job_url(job.get("job_url"))
     if url_key:
@@ -78,6 +101,7 @@ def normalized_job_key(record: Dict[str, Any]) -> str:
 
 
 def _select_canonical_record(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Pick the freshest representative record so duplicate groups preserve the best provenance without changing job identity."""
     return max(
         records,
         key=lambda record: (
@@ -88,6 +112,7 @@ def _select_canonical_record(records: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def _merge_l0(records: List[Dict[str, Any]], canonical_record: Dict[str, Any]) -> Dict[str, Any]:
+    """Merge duplicate-record L0 results so the canonical job keeps the strictest deterministic filter state and flags."""
     base = blank_l0()
     flags = sorted(
         {
@@ -127,6 +152,7 @@ def _merge_l0(records: List[Dict[str, Any]], canonical_record: Dict[str, Any]) -
 
 
 def build_canonical_workset(filtered_batch: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Collapse filtered records into canonical jobs so Strategist, ranker, and reporting all operate on the same deduped workset."""
     grouped: Dict[str, List[Dict[str, Any]]] = {}
     for record in filtered_batch.get("records", []):
         key = normalized_job_key(record)
@@ -169,6 +195,7 @@ def build_canonical_workset(filtered_batch: Dict[str, Any]) -> List[Dict[str, An
 
 
 def queue_counts(queue_payload: Dict[str, Any]) -> Dict[str, int]:
+    """Summarize strategist queue progress once so CLI output and manifests report the same status counts."""
     counts = {"pending": 0, "in_progress": 0, "completed": 0, "invalid": 0}
     for entry in queue_payload.get("records", []):
         status = entry.get("status")
@@ -178,6 +205,7 @@ def queue_counts(queue_payload: Dict[str, Any]) -> Dict[str, int]:
 
 
 def _compute_raw_score(evaluation: Dict[str, Any], rules_pack: Dict[str, Any]) -> float:
+    """Apply the deterministic strategist weights so Python owns the final numeric score before any caps are applied."""
     weights = rules_pack["strategic_scoring"]["weights"]
     breakdown = evaluation.get("strategic_score_breakdown", {})
     raw_score = sum(_safe_float(breakdown.get(key)) * _safe_float(weight) for key, weight in weights.items())
@@ -185,6 +213,7 @@ def _compute_raw_score(evaluation: Dict[str, Any], rules_pack: Dict[str, Any]) -
 
 
 def _compute_caps(evaluation: Dict[str, Any], rules_pack: Dict[str, Any]) -> tuple[List[str], float]:
+    """Translate structured cap signals into score ceilings so fatal gaps downgrade roles consistently across runs."""
     caps = rules_pack["strategic_scoring"]["hard_caps"]
     cap_signals = evaluation.get("cap_signals", {})
     applied: List[str] = []
@@ -207,6 +236,7 @@ def _compute_caps(evaluation: Dict[str, Any], rules_pack: Dict[str, Any]) -> tup
 
 
 def _downgrade_recommendation(value: Any) -> str | None:
+    """Step a recommendation down one severity level so cap handling can conservatively soften evaluator optimism."""
     if value not in RECOMMENDATION_ORDER:
         return None
     index = RECOMMENDATION_ORDER.index(value)
@@ -216,6 +246,7 @@ def _downgrade_recommendation(value: Any) -> str | None:
 
 
 def _cap_recommendation(value: Any, maximum: str) -> str | None:
+    """Clamp recommendations to a maximum severity so multiple deterministic guardrails can compose predictably."""
     if value not in RECOMMENDATION_ORDER or maximum not in RECOMMENDATION_ORDER:
         return value if value in RECOMMENDATION_ORDER else None
     value_index = RECOMMENDATION_ORDER.index(value)
@@ -229,6 +260,7 @@ def _apply_recommendation_guardrails(
     strategic_score: float,
     threshold: float,
 ) -> str | None:
+    """Enforce deterministic post-evaluator recommendation rules so final apply guidance matches caps and shortlist policy."""
     normalized = recommendation if recommendation in RECOMMENDATION_ORDER else None
     if normalized is None:
         return recommendation if isinstance(recommendation, str) else None
@@ -246,6 +278,7 @@ def materialize_evaluated_batch(
     evaluation_payloads: List[Dict[str, Any]],
     rules_pack: Dict[str, Any],
 ) -> Dict[str, Any]:
+    """Merge validated evaluator payloads back into canonical jobs so ranking, caps, and reports share one evaluated truth."""
     workset = build_canonical_workset(filtered_batch)
     evaluation_index = {
         payload["canonical_record_id"]: payload.get("evaluation", {})

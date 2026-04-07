@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import re
@@ -252,7 +269,19 @@ def probe_ats_route(url: str, html: str) -> AtsRouteResult:
                 fallback_reason=route.fallback_reason,
             )
 
-    if "boards.greenhouse.io/embed/job_board.js" in lowered or "gh-src" in lowered:
+    greenhouse_custom_frontend_detected = any(
+        signal in lowered
+        for signal in (
+            "boards.greenhouse.io/embed/job_board.js",
+            "boards-api.greenhouse.io/v1/boards/",
+            "gh-src",
+            "gh_src",
+            "gh_jid",
+            "greenhouse@",
+            "greenhouse.io/embed/job_app",
+        )
+    )
+    if greenhouse_custom_frontend_detected:
         slug = _extract_greenhouse_slug_from_probe(haystack)
         return AtsRouteResult(
             ats_platform="Greenhouse",
@@ -262,8 +291,8 @@ def probe_ats_route(url: str, html: str) -> AtsRouteResult:
             slug=slug,
             api_url=f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true" if slug else "",
             detail_mode="inline_firehose" if slug else "browser_only",
-            match_reason="greenhouse_probe_fingerprint",
-            fallback_reason="" if slug else "greenhouse_probe_slug_missing",
+            match_reason="greenhouse_probe_fingerprint" if slug else "greenhouse_probe_custom_frontend",
+            fallback_reason="" if slug else "greenhouse_board_token_unresolved",
         )
 
     lever_payload_detected = (
@@ -404,7 +433,19 @@ def _extract_greenhouse_slug_from_probe(html: str) -> str:
     )
     if slug:
         return slug
-    slug = _extract_slug_from_embedded_url(html, r"gh-src[^\"'<>\s]*[=/]([^\"'<>\s]+)")
+    slug = _extract_slug_from_embedded_url(
+        html,
+        r"https?://boards(?:-api)?\.greenhouse\.io(?:/v1)?/boards/([^\"'/?#<>\s]+)",
+    )
+    if slug:
+        return slug
+    token_match = re.search(
+        r"""["'](?:greenhouse_board_token|boardToken)["']\s*:\s*["']([^"']+)["']""",
+        html,
+        flags=re.IGNORECASE,
+    )
+    if token_match:
+        return str(token_match.group(1) or "").strip()
     return slug
 
 

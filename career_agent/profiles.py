@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import copy
@@ -71,19 +88,19 @@ def _profile_dir(config: Dict[str, Any], profile_slug: str) -> Path:
 
 
 def _legacy_context_profile(config: Dict[str, Any]) -> Dict[str, Any]:
-    """Describe the older Context-based profile [legacy fallback] used for backward compatibility."""
+    """Describe the public default scaffold [public fallback] used when private legacy context is not exported."""
 
-    context_dir = resolve_path(config, "context_dir")
+    profile_dir = _profile_dir(config, DEFAULT_PROFILE_SLUG)
     return {
-        "slug": LEGACY_CONTEXT_PROFILE_SLUG,
+        "slug": DEFAULT_PROFILE_SLUG,
         "display_name": "Legacy Candidate",
-        "profile_dir": context_dir,
-        "profile_json_path": None,
-        "career_logic_path": context_dir / "career_logic.md",
-        "master_career_database_path": context_dir / "legacy_master_career_database.md",
-        "strategist_config_path": None,
-        "source": "legacy_context",
-        "is_template": False,
+        "profile_dir": profile_dir,
+        "profile_json_path": profile_dir / "profile.json",
+        "career_logic_path": profile_dir / "career_logic.md",
+        "master_career_database_path": profile_dir / "master_career_database.md",
+        "strategist_config_path": profile_dir / "strategist_config.json",
+        "source": "public_default_profile",
+        "is_template": True,
     }
 
 
@@ -126,7 +143,7 @@ def resolve_profile(config: Dict[str, Any], profile_slug: str | None = None) -> 
 
     raise FileNotFoundError(
         f"Profile '{requested_slug}' not found under {resolve_path(config, 'profiles_dir')} "
-        f"and no compatible legacy Context fallback is available."
+        f"and no compatible public default fallback is available."
     )
 
 
@@ -362,7 +379,7 @@ Primary location | email@example.com | [LinkedIn](https://linkedin.com)
 
 ---
 
-## CAREER CONTEXT & STRATEGY [INTERNAL — NOT FOR DISTRIBUTION]
+## CAREER CONTEXT AND STRATEGY
 
 **Positioning:** Replace with core positioning statement.
 
@@ -435,7 +452,7 @@ def create_profile_scaffold(config: Dict[str, Any], profile_slug: str, display_n
             {
                 "slug": slug,
                 "display_name": display_name,
-                "is_template": False,
+                "is_template": True,
             },
             indent=2,
             ensure_ascii=False,

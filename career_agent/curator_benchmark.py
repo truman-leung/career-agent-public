@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import copy
@@ -203,6 +220,19 @@ def _result_summary(platform: str, step_cap: int, payload: Dict[str, Any]) -> Di
         "final_snapshot_log_path": str(metrics.get("final_snapshot_log_path") or ""),
         "final_snapshot_log_line": int(metrics.get("final_snapshot_log_line", 0) or 0),
         "final_snapshot_log_ref": str(metrics.get("final_snapshot_log_ref") or ""),
+        "ats_tenant_capability_lookup_attempted": bool(metrics.get("ats_tenant_capability_lookup_attempted")),
+        "ats_tenant_capability_cache_hit": bool(metrics.get("ats_tenant_capability_cache_hit")),
+        "ats_tenant_capability_probe_attempted": bool(metrics.get("ats_tenant_capability_probe_attempted")),
+        "ats_tenant_capability_probe_outcome": str(metrics.get("ats_tenant_capability_probe_outcome") or ""),
+        "ats_tenant_vendor_version": str(metrics.get("ats_tenant_vendor_version") or ""),
+        "ats_tenant_vendor_version_source": str(metrics.get("ats_tenant_vendor_version_source") or ""),
+        "ats_tenant_capability_profile": str(metrics.get("ats_tenant_capability_profile") or ""),
+        "ats_tenant_capability_source": str(metrics.get("ats_tenant_capability_source") or ""),
+        "ats_tenant_capability_selected_path": str(metrics.get("ats_tenant_capability_selected_path") or ""),
+        "ats_tenant_exception_observed": bool(metrics.get("ats_tenant_exception_observed")),
+        "ats_tenant_incompatibility_observed": bool(metrics.get("ats_tenant_incompatibility_observed")),
+        "ats_tenant_incompatibility_kind": str(metrics.get("ats_tenant_incompatibility_kind") or ""),
+        "ats_tenant_incompatibility_log_ref": str(metrics.get("ats_tenant_incompatibility_log_ref") or ""),
         "discovery_last_invalid_reason": str(metrics.get("discovery_last_invalid_reason") or ""),
         "trace_path": payload.get("trace_path"),
         "packet_trace_path": payload.get("packet_trace_path"),
@@ -335,6 +365,19 @@ def _search_result_summaries(step_cap: int, payload: Dict[str, Any]) -> List[Dic
                 "final_snapshot_log_path": str(metrics.get("final_snapshot_log_path") or ""),
                 "final_snapshot_log_line": int(metrics.get("final_snapshot_log_line", 0) or 0),
                 "final_snapshot_log_ref": str(metrics.get("final_snapshot_log_ref") or ""),
+                "ats_tenant_capability_lookup_attempted": bool(metrics.get("ats_tenant_capability_lookup_attempted")),
+                "ats_tenant_capability_cache_hit": bool(metrics.get("ats_tenant_capability_cache_hit")),
+                "ats_tenant_capability_probe_attempted": bool(metrics.get("ats_tenant_capability_probe_attempted")),
+                "ats_tenant_capability_probe_outcome": str(metrics.get("ats_tenant_capability_probe_outcome") or ""),
+                "ats_tenant_vendor_version": str(metrics.get("ats_tenant_vendor_version") or ""),
+                "ats_tenant_vendor_version_source": str(metrics.get("ats_tenant_vendor_version_source") or ""),
+                "ats_tenant_capability_profile": str(metrics.get("ats_tenant_capability_profile") or ""),
+                "ats_tenant_capability_source": str(metrics.get("ats_tenant_capability_source") or ""),
+                "ats_tenant_capability_selected_path": str(metrics.get("ats_tenant_capability_selected_path") or ""),
+                "ats_tenant_exception_observed": bool(metrics.get("ats_tenant_exception_observed")),
+                "ats_tenant_incompatibility_observed": bool(metrics.get("ats_tenant_incompatibility_observed")),
+                "ats_tenant_incompatibility_kind": str(metrics.get("ats_tenant_incompatibility_kind") or ""),
+                "ats_tenant_incompatibility_log_ref": str(metrics.get("ats_tenant_incompatibility_log_ref") or ""),
                 "listing_urls_attempted": int(metrics.get("listing_urls_attempted", 0) or 0),
                 "first_valid_capture_index": int(metrics.get("first_valid_capture_index", 0) or 0),
                 "search_to_detail_success": bool(metrics.get("search_to_detail_success")),

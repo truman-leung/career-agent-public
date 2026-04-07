@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import json
@@ -245,6 +262,7 @@ def run_local_curator(
             packet_metrics["skipped"] = packet_skipped
             packet_metrics["validated_captures"] = packet_validated_captures
             packet_metrics["duplicate_skips"] = packet_duplicate_skips
+        backend._finalize_packet_result(packet_result)
 
     trace_path = _write_gemma_traces(config, run_date, packet_results, trace_label=trace_label)
     packet_trace_path = _write_packet_traces(config, run_date, packet_results, trace_label=trace_label)

@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import json
@@ -70,7 +87,6 @@ _WORKDAY_V1_SEARCH_RE = re.compile(
 )
 _REQ_PATTERNS: Dict[str, re.Pattern[str]] = {
     "Workday": re.compile(r"^(?:R-\d+|JR\d+)$", flags=re.IGNORECASE),
-    "Greenhouse": re.compile(r"^\d{7,10}$"),
     "Lever": re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", flags=re.IGNORECASE),
 }
 _PROVIDER_SIGNATURES: List[Dict[str, Any]] = [
@@ -353,6 +369,9 @@ def _static_route_for_target(url: str, html: str) -> AtsRouteResult:
     """Find the best ATS route visible in page source [static HTML] before relying on heavier clues."""
 
     rendered = str(html or "")
+    attr_route = _query_parameter_route(url, rendered)
+    if attr_route.matched:
+        return attr_route
     if not rendered.strip():
         return AtsRouteResult(target_url=str(url or ""))
     probe_route = probe_ats_route(url, rendered)
@@ -370,9 +389,6 @@ def _static_route_for_target(url: str, html: str) -> AtsRouteResult:
     json_ld_route = _json_ld_route(rendered)
     if json_ld_route.matched:
         return json_ld_route
-    attr_route = _query_parameter_route(url, rendered)
-    if attr_route.matched:
-        return attr_route
     return AtsRouteResult(target_url=str(url or ""))
 
 
@@ -516,9 +532,15 @@ def _query_parameter_route(url: str, html: str) -> AtsRouteResult:
             slug = str(query.get("lever-source", [""])[0] or "").strip()
             return replace(_synthetic_route("Lever", slug, url=url), match_stage="static", match_reason="lever_query_param")
         if query.get("gh_src") or query.get("gh_jid"):
-            slug = str(query.get("gh_src", [""])[0] or query.get("gh_jid", [""])[0] or "").strip()
-            if slug:
-                return replace(_synthetic_route("Greenhouse", slug, url=url), match_stage="static", match_reason="greenhouse_query_param")
+            return AtsRouteResult(
+                ats_platform="Greenhouse",
+                match_stage="static",
+                strategy="browser",
+                target_url=str(url or ""),
+                detail_mode="browser_only",
+                match_reason="greenhouse_query_param_hint",
+                fallback_reason="greenhouse_board_token_unresolved",
+            )
         if str(query.get("utm_source", [""])[0] or "").strip().casefold() == "workday":
             route = classify_ats_route(candidate)
             if route.matched:

@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,9 +28,6 @@ def _expected_catalog_paths() -> set[str]:
     paths = {
         "career_agent/cli.py",
         "Orchestrator/orchestrator.py",
-        "run_curator.py",
-        "strategist.py",
-        "strategist_ag.py",
     }
     paths.update(
         str(path.relative_to(REPO_ROOT))
@@ -39,7 +53,7 @@ def _catalog_paths() -> list[str]:
     return rows
 
 
-def test_script_catalog_covers_current_entrypoints() -> None:
+def test_script_catalog_covers_current_public_entrypoints() -> None:
     documented_paths = _catalog_paths()
     expected_paths = _expected_catalog_paths()
 

@@ -1,22 +1,27 @@
-# Jordan Park
+# Casey Morgan
 
-Synthetic worked example for the public Career Agent repo.
+This folder is the fixed synthetic example profile that ships in the public repo.
 
-Jordan is a Calgary-based revenue operations and business systems analyst moving
-into RevOps systems, business operations, customer platform, and GTM operations
-roles.
+Everything here is intentionally demo-safe:
 
-Use this profile for demo-safe curator and strategist runs. Clone it or create a
-new profile before running any live job-search workflow with your own data.
+- the person is fictional
+- the numbers are synthetic
+- the evidence library is portfolio-safe
+- no private candidate data should be inferred from it
 
-What this bundle is for:
+## What each file is for
 
-- a realistic public example of the profile contract
-- a safe starting point for screenshots, walkthroughs, and strategist demos
-- a reference for how `career_logic.md`, `master_career_database.md`, and `strategist_config.json` fit together
+- `profile.json` — the profile slug and display name used by profile resolution
+- `career_logic.md` — target-role rules, search terms, company tiers, and machine-readable L0 settings
+- `master_career_database.md` — synthetic evidence library for review prompts and summaries
+- `strategist_config.json` — evidence-selection aliases, gaps, and priority families
 
-What it is not:
+## What to customize
 
-- a real candidate profile
-- a suggestion to reuse Jordan's compensation rules or search targets without editing them
-- a drop-in profile for live job-search work
+Use this profile for demo-safe runs, or clone it into a new private profile before adding real candidate
+details, real target companies, or live job-search rules.
+
+## What should remain private
+
+Keep real compensation history, recruiter conversations, personal contact details, employer-sensitive notes,
+and live job-search artifacts in the private repo or local runtime directories, not in the public mirror.

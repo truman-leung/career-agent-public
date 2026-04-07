@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 """Share CLI helper behavior so command modules can stay focused by domain."""
@@ -132,4 +149,3 @@ def acquire_cli_curator_lock(args: argparse.Namespace, config: dict[str, Any]) -
         navigation_backend=str(browser_cfg.get("navigation_backend") or ""),
         shared_browser_context=bool(browser_cfg.get("shared_browser_context", False)),
     )
-

@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 """Internal Curator recovery implementation."""
 
 from __future__ import annotations
@@ -32,7 +49,13 @@ from ..browser_mcp import (
     PlaywrightMcpBrowserRuntime,
 )
 from ..ats_router import AtsRouteResult, classify_ats_route, probe_ats_route
-from ..ats_cache import cached_route_for_source, lookup_ats_hint, refresh_ats_hint
+from ..ats_cache import (
+    cached_route_for_source,
+    lookup_ats_hint,
+    lookup_same_day_provider_unavailable_recovery,
+    refresh_ats_hint,
+    refresh_provider_unavailable_recovery,
+)
 from ..career_logic import load_machine_l0_rules
 from ..curator_context import build_curator_context, write_curator_context, curator_context_path
 from ..curator_identity import build_identity
@@ -74,6 +97,30 @@ install_local_curator_exports(
 )
 
 class LocalCuratorRecoveryMixin:
+    def _lookup_provider_unavailable_recovery_hint(self, origin_url: str) -> Dict[str, Any] | None:
+        """Reuse one same-day outage recovery hint [recovery hint] so repeated hosted ATS failures stay deterministic."""
+
+        now_iso = utc_now_iso()
+        today_utc = str(now_iso.split("T", 1)[0] if "T" in now_iso else now_iso)
+        return lookup_same_day_provider_unavailable_recovery(self.config, origin_url, today_utc=today_utc)
+
+    def _remember_provider_unavailable_recovery_hint(
+        self,
+        *,
+        origin_url: str,
+        selected_url: str,
+        source: str,
+    ) -> Dict[str, Any]:
+        """Persist one same-day outage recovery hint [recovery hint refresh] after a trusted recovery succeeds."""
+
+        return refresh_provider_unavailable_recovery(
+            self.config,
+            origin_url=origin_url,
+            selected_url=selected_url,
+            canonical_url=selected_url,
+            source=source,
+        )
+
     def _search_provider_search(self, query: str) -> List[Dict[str, str]]:
         if self.search_provider != "searxng" or not self.searxng_base_url:
             return []
@@ -109,7 +156,12 @@ class LocalCuratorRecoveryMixin:
                 normalized.append({"url": url, "title": title, "snippet": snippet, "source": source})
         return normalized
 
-    def _same_employer_domain_for_recovery(self, origin_url: str, candidate_url: str) -> bool:
+    def _same_employer_domain_for_recovery(
+        self,
+        origin_url: str,
+        candidate_url: str,
+        candidate_title: str = "",
+    ) -> bool:
         origin_host = _normalized_hostname_for_compare(origin_url)
         candidate_host = _normalized_hostname_for_compare(candidate_url)
         if not origin_host or not candidate_host:
@@ -118,7 +170,7 @@ class LocalCuratorRecoveryMixin:
             return True
         if candidate_host.endswith(f".{origin_host}") or origin_host.endswith(f".{candidate_host}"):
             return True
-        return _brand_matched_recruiting_host(origin_url, candidate_url)
+        return _brand_matched_recruiting_host(origin_url, candidate_url, candidate_title)
 
     def _board_recovery_rejection_reason(self, url: str) -> str:
         normalized = str(url or "").casefold()
@@ -151,7 +203,7 @@ class LocalCuratorRecoveryMixin:
         hostname = _normalized_hostname_for_compare(url)
         kind = self._board_recovery_target_kind(url)
         ats_platform = _ats_platform_from_url(url)
-        same_employer_domain = self._same_employer_domain_for_recovery(origin_url, url)
+        same_employer_domain = self._same_employer_domain_for_recovery(origin_url, url, title)
         likely_job_detail = _likely_job_detail_url(url)
         cross_employer_detail_risk = bool(ats_platform and likely_job_detail and not same_employer_domain)
         route = classify_ats_route(url)
@@ -402,16 +454,21 @@ class LocalCuratorRecoveryMixin:
         *,
         metrics: Dict[str, Any],
         backend_name: str,
+        prefer_employer_queries: bool = False,
     ) -> str:
         origin_url = str(packet.get("target_url") or page.current_url() or "")
         current_url = str(page.current_url() or origin_url)
         company_domain = _normalized_hostname_for_compare(origin_url or current_url)
-        company_name = (
-            _normalize_text(packet.get("company"))
-            or self._infer_company_from_url(origin_url or current_url)
-            or _domain_root_for_url(origin_url or current_url)
+        company_name = _resolve_company_candidate(
+            packet.get("company"),
+            self._infer_company_from_url(origin_url or current_url),
+            _domain_root_for_url(origin_url or current_url),
         )
-        queries = self._board_recovery_queries(company_name, company_domain)
+        queries = self._board_recovery_queries(
+            company_name,
+            company_domain,
+            prefer_employer_queries=prefer_employer_queries,
+        )
         pooled_results: List[Dict[str, str]] = []
         seen_urls: set[str] = set()
         for query in queries[: max(self.searxng_max_attempts, 3)]:
@@ -529,6 +586,87 @@ class LocalCuratorRecoveryMixin:
         metrics["board_recovery_target_accepted"] = False
         metrics["board_recovery_prefer_current_surface"] = True
         return ""
+
+    def _recover_provider_unavailable_career_page(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any],
+        backend_name: str,
+        detail_runtime: BrowserRuntime | None,
+        detail_backend_name: str | None,
+    ) -> Dict[str, Any] | None:
+        """Attempt one bounded board recovery [provider-unavailable recovery] before preserving a temporary-outage block."""
+
+        metrics["provider_unavailable_recovery_attempted"] = True
+        origin_url = str(packet.get("target_url") or page.current_url() or "")
+        metrics["provider_unavailable_original_target_url"] = origin_url
+        cached_recovery = self._lookup_provider_unavailable_recovery_hint(origin_url)
+        if cached_recovery:
+            recovered_url = str(cached_recovery.get("selected_url") or "")
+            if recovered_url:
+                metrics["provider_unavailable_recovery_cache_hit"] = True
+                metrics["provider_unavailable_recovery_hint_source"] = str(
+                    cached_recovery.get("source") or "same_day_cache"
+                )
+                metrics["provider_unavailable_recovery_canonical_url"] = str(
+                    cached_recovery.get("canonical_url") or recovered_url
+                )
+                metrics["provider_unavailable_recovery_outcome"] = "recovered_target"
+                metrics["provider_unavailable_recovery_selected_url"] = recovered_url
+                self._log_progress(
+                    f"board_recovery_selected url={recovered_url[:220]} trigger=provider_unavailable_cache",
+                    packet=packet,
+                    backend=backend_name,
+                )
+                return self._apply_recovered_board_target(
+                    page,
+                    packet,
+                    recovered_url,
+                    metrics=metrics,
+                    backend_name=backend_name,
+                    detail_runtime=detail_runtime,
+                    detail_backend_name=detail_backend_name,
+                )
+        recovered_url = self._recover_board_target_via_search(
+            page,
+            packet,
+            metrics=metrics,
+            backend_name=backend_name,
+            prefer_employer_queries=True,
+        )
+        if not recovered_url:
+            metrics["provider_unavailable_recovery_outcome"] = "no_trusted_target"
+            return None
+        cache_refresh = self._remember_provider_unavailable_recovery_hint(
+            origin_url=origin_url,
+            selected_url=recovered_url,
+            source="search_provider",
+        )
+        metrics["provider_unavailable_recovery_cache_hit"] = False
+        metrics["provider_unavailable_recovery_hint_source"] = str(
+            (cache_refresh.get("entry") or {}).get("source") or "search_provider"
+        )
+        metrics["provider_unavailable_recovery_canonical_url"] = str(
+            (cache_refresh.get("entry") or {}).get("canonical_url") or recovered_url
+        )
+        metrics["provider_unavailable_recovery_outcome"] = "recovered_target"
+        metrics["provider_unavailable_recovery_selected_url"] = recovered_url
+        self._log_progress(
+            f"board_recovery_selected url={recovered_url[:220]} trigger=provider_unavailable",
+            packet=packet,
+            backend=backend_name,
+        )
+        return self._apply_recovered_board_target(
+            page,
+            packet,
+            recovered_url,
+            metrics=metrics,
+            backend_name=backend_name,
+            detail_runtime=detail_runtime,
+            detail_backend_name=detail_backend_name,
+        )
 
     def _apply_recovered_board_target(
         self,
@@ -894,7 +1032,18 @@ class LocalCuratorRecoveryMixin:
         detail_backend_name: str | None,
     ) -> Dict[str, Any] | None:
         current_url = page.current_url()
+        origin_url = str(metrics.get("routing_origin_url") or packet.get("target_url") or "")
         if current_url and self._current_surface_detail_like(page, packet) and not _is_listing_board_url(current_url):
+            if bool(metrics.get("routing_origin_listing_surface")) and origin_url and not _same_url_without_fragment(origin_url, current_url):
+                metrics["post_route_surface_recovery_action"] = "return_to_origin_listing"
+                self._log_progress(
+                    f"post_route_surface_reclassified current={current_url[:200]} surface=detail_like action=return_to_origin_listing",
+                    packet=packet,
+                    backend=backend_name,
+                )
+                page.navigate(origin_url)
+                page.wait_for_timeout(int(self.scraper_config.get("dom_stability_timeout_ms", 1500)))
+                return None
             self._log_progress(
                 f"post_route_surface_reclassified current={current_url[:200]} surface=detail_like",
                 packet=packet,
@@ -936,9 +1085,13 @@ class LocalCuratorRecoveryMixin:
     ) -> bool:
         metrics["routing_same_surface_unlock"] = False
         metrics["routing_scope_override_applied"] = False
+        metrics["routing_listing_surface_preference_applied"] = False
+        metrics["routing_preferred_surface_kind"] = ""
+        metrics["routing_suppressed_detail_candidate_count"] = 0
         metrics["routing_handoff_result"] = ""
         metrics["routing_surface_changed"] = False
         metrics["routing_origin_url"] = str(metrics.get("routing_origin_url") or page.current_url() or "")
+        metrics["routing_origin_listing_surface"] = self._listing_surface_like(page, packet)
         metrics["routing_post_navigation_url"] = ""
         metrics["routing_post_navigation_title"] = ""
         metrics["routing_selected_candidate_reasons"] = []
@@ -989,9 +1142,27 @@ class LocalCuratorRecoveryMixin:
             metrics["routing_target_selected"] = resolved_href or target_key or text
             metrics["routing_target_kind"] = target_kind
             metrics["routing_scope_override_applied"] = bool(candidate.get("routing_scope_override_applied"))
+            metrics["routing_listing_surface_preference_applied"] = bool(
+                candidate.get("routing_listing_surface_preference_applied")
+            )
+            metrics["routing_preferred_surface_kind"] = str(candidate.get("routing_preferred_surface_kind") or "")
+            metrics["routing_suppressed_detail_candidate_count"] = int(
+                candidate.get("routing_suppressed_detail_candidate_count", 0) or 0
+            )
             metrics["routing_selected_candidate_reasons"] = [
                 str(item) for item in candidate.get("selection_notes", []) if str(item)
             ]
+            if bool(metrics.get("routing_listing_surface_preference_applied")):
+                self._log_progress(
+                    (
+                        "board_entry_listing_surface_preferred "
+                        f"preferred_surface={str(metrics.get('routing_preferred_surface_kind') or '')} "
+                        f"suppressed_detail_candidates={int(metrics.get('routing_suppressed_detail_candidate_count', 0) or 0)} "
+                        f"selected={text[:120]}"
+                    ),
+                    packet=packet,
+                    backend=backend_name,
+                )
             self._log_progress(
                 f"board_entry_target text={text[:120]} href={href[:200]} mode={'same_surface_unlock' if same_surface else 'navigate'}",
                 packet=packet,
@@ -1086,15 +1257,14 @@ class LocalCuratorRecoveryMixin:
         job_url = _clean_url_target(job.get("job_url"))
         location = str(job.get("location") or "").strip()
         external_id = str(job.get("external_id") or "").strip()
-        company = str(
-            job.get("company")
-            or packet.get("company")
-            or _company_from_ats_payload_fragment(job.get("_raw_detail_api_fragment"))
-            or _company_from_ats_payload_fragment(job.get("_raw_api_fragment"))
-            or _company_from_ats_route(route)
-            or self._infer_company_from_url(job_url)
-            or ""
-        ).strip()
+        company = _resolve_company_candidate(
+            job.get("company"),
+            packet.get("company"),
+            _company_from_ats_payload_fragment(job.get("_raw_detail_api_fragment")),
+            _company_from_ats_payload_fragment(job.get("_raw_api_fragment")),
+            _company_from_ats_route(route),
+            self._infer_company_from_url(job_url),
+        )
         return bool(title and job_url and location and external_id and company and company != "Unknown")
 
     def _accept_degraded_workday_capture(
@@ -1267,15 +1437,14 @@ class LocalCuratorRecoveryMixin:
             raw_desc = str(job.get("raw_description") or "")
             raw_desc_source = str(job.get("raw_description_source") or "employer_api")
             inline_detail_html = str(job.get("_ats_inline_detail_html") or "")
-            resolved_company = str(
-                job.get("company")
-                or packet.get("company")
-                or _company_from_ats_payload_fragment(job.get("_raw_detail_api_fragment"))
-                or _company_from_ats_payload_fragment(job.get("_raw_api_fragment"))
-                or route_company
-                or self._infer_company_from_url(job_url)
-                or ""
-            ).strip()
+            resolved_company = _resolve_company_candidate(
+                job.get("company"),
+                packet.get("company"),
+                _company_from_ats_payload_fragment(job.get("_raw_detail_api_fragment")),
+                _company_from_ats_payload_fragment(job.get("_raw_api_fragment")),
+                route_company,
+                self._infer_company_from_url(job_url),
+            )
             if resolved_company:
                 job["company"] = resolved_company
             if raw_desc_source == "employer_api":

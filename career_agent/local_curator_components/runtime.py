@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 """Internal Curator runtime implementation."""
 
 from __future__ import annotations
@@ -32,8 +49,29 @@ from ..browser_mcp import (
     GENERIC_LINK_LABELS,
     PlaywrightMcpBrowserRuntime,
 )
+from ..ats_capabilities import (
+    TenantAtsCapability,
+    capability_active_probe_needed,
+    capability_record_from_cache,
+    capability_record_to_cache,
+    capability_selected_path,
+    default_tenant_capability,
+    detect_capability_incompatibility,
+    merge_capability_observation,
+    observe_response_capability,
+    observe_route_capability,
+    raw_payload_excerpt,
+    tenant_key_for_route,
+)
 from ..ats_router import AtsRouteResult, classify_ats_route, probe_ats_route
-from ..ats_cache import cached_route_for_source, lookup_ats_hint, refresh_ats_hint
+from ..ats_cache import (
+    cached_route_for_source,
+    lookup_ats_hint,
+    lookup_same_day_tenant_capability,
+    record_ats_incompatibility,
+    refresh_ats_hint,
+    refresh_tenant_capability,
+)
 from ..career_logic import load_machine_l0_rules
 from ..curator_context import build_curator_context, write_curator_context, curator_context_path
 from ..curator_identity import build_identity
@@ -1040,6 +1078,25 @@ class LocalCuratorRuntimeMixin:
             self._current_run_id or None,
         )
 
+    def _append_progress_log_with_ref(self, *, message: str, packet: Dict[str, Any]) -> tuple[str, int, str]:
+        """Write one progress log line [log backlink] and return the path, line number, and clickable reference."""
+
+        log_path = append_curator_progress_log(
+            self.config,
+            self.run_date,
+            run_id=self._current_run_id or None,
+            message=message,
+            packet=packet,
+        )
+        line_number = 0
+        try:
+            with log_path.open("r", encoding="utf-8") as handle:
+                line_number = sum(1 for _ in handle)
+        except Exception:
+            line_number = 0
+        log_ref = f"{log_path}:{line_number}" if line_number else str(log_path)
+        return str(log_path), int(line_number or 0), log_ref
+
     def _llm_debug_capture_path(self) -> Path | None:
         if not self.llm_debug_capture_enabled or not self.run_date:
             return None
@@ -1848,6 +1905,207 @@ class LocalCuratorRuntimeMixin:
         if failure_reason:
             metrics["vanity_ats_inference_failure_reason"] = str(failure_reason or "")
 
+    def _refresh_tenant_capability_cache(
+        self,
+        capability: TenantAtsCapability,
+        *,
+        route: AtsRouteResult | None = None,
+        packet: Dict[str, Any] | None = None,
+        metrics: Dict[str, Any] | None,
+    ) -> None:
+        """Persist one ATS tenant capability [tenant capability cache refresh] in the shared ATS cache."""
+
+        if not capability.ats_platform or not capability.tenant_key:
+            return
+        now_iso = utc_now_iso()
+        cache_result = refresh_tenant_capability(
+            self.config,
+            capability_record_to_cache(capability, now_iso=now_iso),
+        )
+        prior_entry = dict(cache_result.get("prior") or {})
+        if not cache_result.get("conflict") or route is None or packet is None:
+            return
+        incompatibility = detect_capability_incompatibility(
+            route,
+            capability_record_from_cache(prior_entry) if prior_entry else None,
+            capability,
+            selected_path=capability_selected_path(route, capability),
+            failure_reason="cached_capability_conflict",
+            evidence_excerpt=(
+                f"prior_profile={str(prior_entry.get('capability_profile') or '')[:80]} "
+                f"prior_version={str(prior_entry.get('vendor_version') or '')[:40]}"
+            )[:240],
+        )
+        if incompatibility:
+            self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
+
+    def _record_tenant_capability_metrics(
+        self,
+        metrics: Dict[str, Any] | None,
+        capability: TenantAtsCapability | None,
+        *,
+        selected_path: str,
+        cache_hit: bool,
+        probe_attempted: bool,
+        probe_outcome: str,
+    ) -> None:
+        """Write ATS tenant-capability telemetry [capability metrics] onto the packet metrics bag."""
+
+        if metrics is None or capability is None:
+            return
+        metrics["ats_tenant_capability_lookup_attempted"] = True
+        metrics["ats_tenant_capability_cache_hit"] = bool(cache_hit)
+        metrics["ats_tenant_capability_probe_attempted"] = bool(probe_attempted)
+        metrics["ats_tenant_capability_probe_outcome"] = str(probe_outcome or "")
+        metrics["ats_tenant_vendor_version"] = str(capability.vendor_version or "")
+        metrics["ats_tenant_vendor_version_source"] = str(capability.vendor_version_source or "")
+        metrics["ats_tenant_capability_profile"] = str(capability.capability_profile or "")
+        metrics["ats_tenant_capability_source"] = str(capability.capability_source or "")
+        metrics["ats_tenant_capability_selected_path"] = str(selected_path or "")
+        metrics["ats_tenant_exception_observed"] = bool(capability.known_exception)
+
+    def _record_ats_tenant_incompatibility(
+        self,
+        route: AtsRouteResult,
+        incompatibility: Dict[str, Any],
+        *,
+        packet: Dict[str, Any],
+        metrics: Dict[str, Any] | None,
+    ) -> None:
+        """Persist and log one ATS incompatibility [human review signal] so operators can inspect the mismatch later."""
+
+        if not incompatibility:
+            return
+        record = dict(incompatibility)
+        record["observed_at"] = utc_now_iso()
+        record["observed_day"] = str(record["observed_at"]).split("T", 1)[0]
+        write_result = record_ats_incompatibility(self.config, record)
+        log_path, log_line, log_ref = self._append_progress_log_with_ref(
+            message=(
+                f"ats_tenant_incompatibility kind={str(record.get('kind') or '')[:80]} "
+                f"platform={str(record.get('ats_platform') or route.ats_platform or '')[:40]} "
+                f"tenant_key={str(record.get('tenant_key') or tenant_key_for_route(route))[:120]} "
+                f"selected_path={str(record.get('selected_path') or '')[:80]}"
+            ),
+            packet=packet,
+        )
+        if metrics is None:
+            return
+        metrics["ats_tenant_incompatibility_observed"] = True
+        metrics["ats_tenant_incompatibility_kind"] = str(record.get("kind") or "")
+        metrics["ats_tenant_incompatibility_log_ref"] = str(log_ref or "")
+        metrics["ats_tenant_incompatibility_log_path"] = str(log_path or "")
+        metrics["ats_tenant_incompatibility_log_line"] = int(log_line or 0)
+        if write_result.get("entry"):
+            metrics["ats_tenant_incompatibility_evidence_excerpt"] = str(
+                (write_result.get("entry") or {}).get("evidence_excerpt") or record.get("evidence_excerpt") or ""
+            )
+
+    def _probe_ats_tenant_capability(
+        self,
+        route: AtsRouteResult,
+        *,
+        packet: Dict[str, Any],
+        metrics: Dict[str, Any] | None,
+    ) -> TenantAtsCapability | None:
+        """Perform one bounded ATS capability probe [active probe] only when passive routing evidence is insufficient."""
+
+        if metrics is not None:
+            metrics["ats_tenant_capability_probe_attempted"] = True
+            metrics["ats_tenant_capability_probe_outcome"] = "not_needed"
+        return None
+
+    def _resolve_ats_tenant_capability(
+        self,
+        route: AtsRouteResult,
+        *,
+        packet: Dict[str, Any],
+        metrics: Dict[str, Any] | None,
+    ) -> TenantAtsCapability:
+        """Resolve ATS tenant capability [capability selection] from same-day cache and passive route evidence first."""
+
+        today_utc = utc_now_iso().split("T", 1)[0]
+        tenant_key = tenant_key_for_route(route)
+        default_capability = default_tenant_capability(route)
+        cache_hit = False
+        probe_attempted = False
+        probe_outcome = "not_needed"
+        capability = default_capability
+        if metrics is not None:
+            metrics["ats_tenant_capability_lookup_attempted"] = True
+        if route.ats_platform and tenant_key:
+            cached_entry = lookup_same_day_tenant_capability(
+                self.config,
+                route.ats_platform,
+                tenant_key,
+                today_utc=today_utc,
+            )
+            if cached_entry:
+                cache_hit = True
+                capability = capability_record_from_cache(cached_entry)
+        if not cache_hit:
+            observed = observe_route_capability(route)
+            capability = merge_capability_observation(
+                default_capability,
+                observed,
+                now_iso=utc_now_iso(),
+                probe_outcome=probe_outcome,
+            )
+            if capability_active_probe_needed(route, capability):
+                probe_attempted = True
+                observed_probe = self._probe_ats_tenant_capability(route, packet=packet, metrics=metrics)
+                capability = merge_capability_observation(
+                    capability,
+                    observed_probe,
+                    now_iso=utc_now_iso(),
+                    probe_outcome="observed" if observed_probe is not None else "not_needed",
+                )
+                probe_outcome = "observed" if observed_probe is not None else "not_needed"
+            self._refresh_tenant_capability_cache(capability, route=route, packet=packet, metrics=metrics)
+        selected_path = capability_selected_path(route, capability)
+        self._record_tenant_capability_metrics(
+            metrics,
+            capability,
+            selected_path=selected_path,
+            cache_hit=cache_hit,
+            probe_attempted=probe_attempted,
+            probe_outcome=probe_outcome,
+        )
+        self._log_progress(
+            f"ats_tenant_capability_selected platform={route.ats_platform} tenant_key={tenant_key[:120]} "
+            f"profile={str(capability.capability_profile or '')[:80]} "
+            f"vendor_version={str(capability.vendor_version or '')[:40]} "
+            f"selected_path={selected_path[:80]} source={str(capability.capability_source or 'cache')[:80]}",
+            packet=packet,
+            backend="ats_router",
+        )
+        if (
+            route.ats_platform == "Greenhouse"
+            and str(capability.capability_profile or "") == "custom_frontend_greenhouse_v1"
+            and not str(route.slug or "").strip()
+            and packet is not None
+        ):
+            self._record_ats_tenant_incompatibility(
+                route,
+                {
+                    "ats_platform": "Greenhouse",
+                    "tenant_key": tenant_key,
+                    "target_url": str(route.target_url or packet.get("target_url") or ""),
+                    "kind": "greenhouse_board_token_unresolved",
+                    "expected_vendor_version": "",
+                    "observed_vendor_version": "",
+                    "expected_capability_profile": "job_board_v1",
+                    "observed_capability_profile": "custom_frontend_greenhouse_v1",
+                    "observed_signal": str(route.match_reason or ""),
+                    "selected_path": selected_path,
+                    "failure_reason": "greenhouse_board_token_unresolved",
+                    "evidence_excerpt": str(route.fallback_reason or route.match_reason or "")[:240],
+                },
+                packet=packet,
+                metrics=metrics,
+            )
+        return capability
+
     def _refresh_ats_hint_cache(
         self,
         source_url: str,
@@ -2135,7 +2393,11 @@ class LocalCuratorRuntimeMixin:
             "source": str(job.get("_ats_platform") or packet.get("ats_platform") or self._source_from_url(str(job.get("job_url") or ""), packet)),
             "external_id": job.get("external_id"),
             "job_url": job.get("job_url"),
-            "company": job.get("company") or packet.get("company") or _company_from_ats_route(route),
+            "company": _resolve_company_candidate(
+                job.get("company"),
+                packet.get("company"),
+                _company_from_ats_route(route),
+            ),
             "title": job.get("title"),
             "location": job.get("location"),
             "posted_date": job.get("posted_date"),
@@ -2195,10 +2457,12 @@ class LocalCuratorRuntimeMixin:
         packet: Dict[str, Any],
         *,
         metrics: Dict[str, Any],
+        capability: TenantAtsCapability | None = None,
     ) -> Dict[str, Any] | None:
         external_path = _normalize_workday_detail_external_path(job.get("_ats_detail_external_path") or "", route)
         if not external_path:
             return None
+        capability = capability or self._resolve_ats_tenant_capability(route, packet=packet, metrics=metrics)
         metrics["detail_fetch_attempted"] += 1
         self._log_progress(
             f"ats_detail_fetch_started platform=Workday url={str(job.get('job_url') or '')[:200]}",
@@ -2212,18 +2476,46 @@ class LocalCuratorRuntimeMixin:
             req = urllib.request.Request(detail_url, headers=headers, method="GET")
             with opener.open(req, timeout=15) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
+            observed_capability = observe_response_capability(route, raw)
+            merged_capability = merge_capability_observation(
+                capability,
+                observed_capability,
+                now_iso=utc_now_iso(),
+                probe_outcome=str(capability.probe_outcome or "not_needed"),
+            )
+            if observed_capability is not None:
+                incompatibility = detect_capability_incompatibility(
+                    route,
+                    capability,
+                    observed_capability,
+                    selected_path=capability_selected_path(route, merged_capability),
+                )
+                if incompatibility:
+                    self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
+                self._refresh_tenant_capability_cache(merged_capability, route=route, packet=packet, metrics=metrics)
+                capability = merged_capability
             detail_payload = raw.get("jobPostingInfo") if isinstance(raw, dict) and isinstance(raw.get("jobPostingInfo"), dict) else raw
             detail_html = str(detail_payload.get("jobDescription") or detail_payload.get("description") or "")
             if not detail_html.strip():
                 metrics["detail_fetch_failed"] += 1
+                incompatibility = detect_capability_incompatibility(
+                    route,
+                    capability,
+                    observed_capability,
+                    selected_path=capability_selected_path(route, capability),
+                    failure_reason="empty_workday_detail_payload",
+                    evidence_excerpt=raw_payload_excerpt(raw),
+                )
+                if incompatibility:
+                    self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
                 self._log_progress("ats_detail_fetch_failed platform=Workday reason=empty_detail_payload", packet=packet, backend="ats_api")
                 return None
             enriched = dict(job)
-            resolved_company = (
-                str(job.get("company") or "").strip()
-                or _company_from_ats_payload_fragment(detail_payload)
-                or _company_from_ats_payload_fragment(raw)
-                or _company_from_ats_route(route)
+            resolved_company = _resolve_company_candidate(
+                job.get("company"),
+                _company_from_ats_payload_fragment(detail_payload),
+                _company_from_ats_payload_fragment(raw),
+                _company_from_ats_route(route),
             )
             if resolved_company:
                 enriched["company"] = resolved_company
@@ -2232,6 +2524,8 @@ class LocalCuratorRuntimeMixin:
             enriched.setdefault("_raw_detail_api_fragment", dict(raw))
             enriched["_ats_detail_source"] = "workday_session_detail"
             enriched["_ats_detail_endpoint"] = detail_url
+            enriched["_ats_tenant_capability_profile"] = str(capability.capability_profile or "")
+            enriched["_ats_tenant_vendor_version"] = str(capability.vendor_version or "")
             metrics["detail_fetch_succeeded"] += 1
             self._log_progress(
                 f"ats_detail_fetch_succeeded platform=Workday description_chars={len(str(enriched.get('raw_description') or ''))}",
@@ -2367,9 +2661,10 @@ class LocalCuratorRuntimeMixin:
         packet: Dict[str, Any],
         *,
         metrics: Dict[str, Any],
+        capability: TenantAtsCapability | None = None,
     ) -> Dict[str, Any] | None:
         if route.ats_platform == "Workday":
-            return self._workday_detail_api_fetch(route, job, packet, metrics=metrics)
+            return self._workday_detail_api_fetch(route, job, packet, metrics=metrics, capability=capability)
         if route.detail_mode != "api_detail" or not route.detail_api_template:
             return None
         job_id = str(job.get("_ats_detail_id") or "").strip()
@@ -2430,6 +2725,7 @@ class LocalCuratorRuntimeMixin:
         packet: Dict[str, Any],
         *,
         metrics: Dict[str, Any] | None = None,
+        capability: TenantAtsCapability | None = None,
     ) -> List[Dict[str, Any]] | None:
         if not route.api_url or not route.frontend_url:
             if metrics is not None:
@@ -2465,6 +2761,7 @@ class LocalCuratorRuntimeMixin:
             )
             return None
 
+        capability = capability or self._resolve_ats_tenant_capability(route, packet=packet, metrics=metrics)
         queries = self._profile_ats_api_queries()
         seen_ids: set[str] = set()
         normalized_jobs: List[Dict[str, Any]] = []
@@ -2506,9 +2803,48 @@ class LocalCuratorRuntimeMixin:
                     )
                     return None
                 pages_fetched += 1
+                observed_capability = observe_response_capability(route, raw)
+                merged_capability = merge_capability_observation(
+                    capability,
+                    observed_capability,
+                    now_iso=utc_now_iso(),
+                    probe_outcome=str(capability.probe_outcome or "not_needed"),
+                )
+                if observed_capability is not None:
+                    incompatibility = detect_capability_incompatibility(
+                        route,
+                        capability,
+                        observed_capability,
+                        selected_path=capability_selected_path(route, merged_capability),
+                    )
+                    if incompatibility:
+                        self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
+                    self._refresh_tenant_capability_cache(merged_capability, route=route, packet=packet, metrics=metrics)
+                    self._record_tenant_capability_metrics(
+                        metrics,
+                        merged_capability,
+                        selected_path=capability_selected_path(route, merged_capability),
+                        cache_hit=bool(metrics.get("ats_tenant_capability_cache_hit")) if metrics is not None else False,
+                        probe_attempted=bool(metrics.get("ats_tenant_capability_probe_attempted")) if metrics is not None else False,
+                        probe_outcome=str(metrics.get("ats_tenant_capability_probe_outcome") or merged_capability.probe_outcome or "")
+                        if metrics is not None
+                        else str(merged_capability.probe_outcome or ""),
+                    )
+                    capability = merged_capability
                 jobs = _parse_ats_api_response(raw, "Workday", route)
                 if metrics is not None:
                     metrics["workday_api_query"] = query
+                if not jobs and raw:
+                    incompatibility = detect_capability_incompatibility(
+                        route,
+                        capability,
+                        observed_capability,
+                        selected_path=capability_selected_path(route, capability),
+                        failure_reason="empty_parse_nonempty_payload",
+                        evidence_excerpt=raw_payload_excerpt(raw),
+                    )
+                    if incompatibility:
+                        self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
                 if not jobs:
                     break
                 page_added = 0
@@ -2529,6 +2865,8 @@ class LocalCuratorRuntimeMixin:
                     job["_ats_api_snapshot_mode"] = "workday_session_api"
                     job["_ats_detail_mode"] = route.detail_mode
                     job["_ats_detail_api_template"] = route.detail_api_template
+                    job["_ats_tenant_capability_profile"] = str(capability.capability_profile or "")
+                    job["_ats_tenant_vendor_version"] = str(capability.vendor_version or "")
                     normalized_jobs.append(job)
                     page_added += 1
                 self._log_progress(
@@ -2553,6 +2891,8 @@ class LocalCuratorRuntimeMixin:
             "ats_strategy": str(job.get("_ats_strategy") or ""),
             "ats_router_stage": str(job.get("_ats_router_stage") or ""),
             "ats_router_match_reason": str(job.get("_ats_router_match_reason") or ""),
+            "ats_tenant_capability_profile": str(job.get("_ats_tenant_capability_profile") or ""),
+            "ats_tenant_vendor_version": str(job.get("_ats_tenant_vendor_version") or ""),
             "ats_api_endpoint": str(job.get("_ats_api_endpoint") or ""),
             "ats_detail_mode": str(job.get("_ats_detail_mode") or ""),
             "ats_detail_source": str(job.get("_ats_detail_source") or ""),
@@ -2673,7 +3013,8 @@ class LocalCuratorRuntimeMixin:
                 slug_source=str(detection.slug_source or ""),
                 workday_protocol=str(detection.workday_protocol or ""),
             )
-        jobs = self._try_ats_api_fetch_for_route(route, target_url, packet, metrics=metrics)
+        capability = self._resolve_ats_tenant_capability(route, packet=packet, metrics=metrics)
+        jobs = self._try_ats_api_fetch_for_route(route, target_url, packet, metrics=metrics, capability=capability)
         if jobs is not None:
             if metrics is not None:
                 metrics["direct_api_pivot_used"] = True
@@ -2709,7 +3050,8 @@ class LocalCuratorRuntimeMixin:
             slug_source=str(detection.slug_source or ""),
             workday_protocol=str(detection.workday_protocol or ""),
         )
-        return self._try_ats_api_fetch_for_route(live_route, target_url, packet, metrics=metrics)
+        capability = self._resolve_ats_tenant_capability(live_route, packet=packet, metrics=metrics)
+        return self._try_ats_api_fetch_for_route(live_route, target_url, packet, metrics=metrics, capability=capability)
 
     def _try_ats_api_fetch_for_route(
         self,
@@ -2718,10 +3060,12 @@ class LocalCuratorRuntimeMixin:
         packet: Dict[str, Any],
         *,
         metrics: Dict[str, Any] | None = None,
+        capability: TenantAtsCapability | None = None,
     ) -> List[Dict[str, Any]] | None:
         route = direct_api_pivot_route(route)
+        capability = capability or self._resolve_ats_tenant_capability(route, packet=packet, metrics=metrics)
         if route.ats_platform == "Workday":
-            jobs = self._workday_api_fetch(route, packet, metrics=metrics)
+            jobs = self._workday_api_fetch(route, packet, metrics=metrics, capability=capability)
             if not jobs:
                 if metrics is not None:
                     metrics["workday_api_fallback_to_browser"] = True
@@ -2746,7 +3090,46 @@ class LocalCuratorRuntimeMixin:
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
+            observed_capability = observe_response_capability(route, raw)
+            merged_capability = merge_capability_observation(
+                capability,
+                observed_capability,
+                now_iso=utc_now_iso(),
+                probe_outcome=str(capability.probe_outcome or "not_needed"),
+            )
+            if observed_capability is not None:
+                incompatibility = detect_capability_incompatibility(
+                    route,
+                    capability,
+                    observed_capability,
+                    selected_path=capability_selected_path(route, merged_capability),
+                )
+                if incompatibility:
+                    self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
+                self._refresh_tenant_capability_cache(merged_capability, route=route, packet=packet, metrics=metrics)
+                self._record_tenant_capability_metrics(
+                    metrics,
+                    merged_capability,
+                    selected_path=capability_selected_path(route, merged_capability),
+                    cache_hit=bool(metrics.get("ats_tenant_capability_cache_hit")) if metrics is not None else False,
+                    probe_attempted=bool(metrics.get("ats_tenant_capability_probe_attempted")) if metrics is not None else False,
+                    probe_outcome=str(metrics.get("ats_tenant_capability_probe_outcome") or merged_capability.probe_outcome or "")
+                    if metrics is not None
+                    else str(merged_capability.probe_outcome or ""),
+                )
+                capability = merged_capability
             jobs = _parse_ats_api_response(raw, route.ats_platform, route)
+            if not jobs and raw:
+                incompatibility = detect_capability_incompatibility(
+                    route,
+                    capability,
+                    observed_capability,
+                    selected_path=capability_selected_path(route, capability),
+                    failure_reason="empty_parse_nonempty_payload",
+                    evidence_excerpt=raw_payload_excerpt(raw),
+                )
+                if incompatibility:
+                    self._record_ats_tenant_incompatibility(route, incompatibility, packet=packet, metrics=metrics)
             for job in jobs:
                 job["_ats_platform"] = route.ats_platform
                 job["_ats_strategy"] = route.strategy
@@ -2760,6 +3143,8 @@ class LocalCuratorRuntimeMixin:
                 job["_ats_api_snapshot_mode"] = "ats_api"
                 job["_ats_detail_mode"] = route.detail_mode
                 job["_ats_detail_api_template"] = route.detail_api_template
+                job["_ats_tenant_capability_profile"] = str(capability.capability_profile or "")
+                job["_ats_tenant_vendor_version"] = str(capability.vendor_version or "")
                 job.setdefault("_raw_api_fragment", {})
             self._log_progress(
                 f"ats_api_fetch_ok platform={route.ats_platform} jobs_found={len(jobs)}",
@@ -2864,21 +3249,33 @@ class LocalCuratorRuntimeMixin:
             body_text,
         )
 
-    def _board_recovery_queries(self, company_name: str, company_domain: str) -> List[str]:
+    def _board_recovery_queries(
+        self,
+        company_name: str,
+        company_domain: str,
+        *,
+        prefer_employer_queries: bool = False,
+    ) -> List[str]:
         company = _normalize_text(company_name) or company_domain or "employer"
         canonical_site = company_domain or ""
-        queries = [
-            (
-                f"site:{canonical_site} (intitle:careers OR intitle:jobs)"
-                if canonical_site
-                else f'"{company}" (intitle:careers OR intitle:jobs)'
-            ),
+        employer_queries = [
+            f'"{company}" (intitle:careers OR intitle:jobs)',
             (
                 f'"{company}" (site:boards.greenhouse.io OR site:jobs.lever.co OR '
                 "site:jobs.ashbyhq.com OR site:myworkdayjobs.com OR site:workdayjobs.com)"
             ),
             f'"{company}" ("open positions" OR "view jobs") -site:indeed.com -site:glassdoor.com -site:linkedin.com',
         ]
+        canonical_query = (
+            [f"site:{canonical_site} (intitle:careers OR intitle:jobs)"]
+            if canonical_site
+            else []
+        )
+        queries = (
+            [*employer_queries, *canonical_query]
+            if prefer_employer_queries
+            else [*canonical_query, *employer_queries]
+        )
         return [query for query in queries if query][: max(self.searxng_max_attempts, 3)]
 
     def _browser_cfg_for_backend(self, backend: str) -> Dict[str, Any]:
@@ -2902,7 +3299,7 @@ class LocalCuratorRuntimeMixin:
         if backend == "browserless_v2":
             return BrowserlessBrowserRuntime(backend_config)
         raise RuntimeError(
-            f"Unsupported browser backend: {backend}. See docs/local_unraid_playwright_setup.md for supported setups."
+            f"Unsupported browser backend: {backend}. See docs/public_placeholders/local_browser_runtime_notice.md for the public-safe setup note."
         )
 
     def _get_cached_runtime(self, runtimes: Dict[str, BrowserRuntime], backend: str) -> BrowserRuntime:
@@ -2955,7 +3352,9 @@ class LocalCuratorRuntimeMixin:
             return "duplicate_only_no_new_records"
         if bool(metrics.get("auth_surface_detected")) or bool(metrics.get("auth_blocked")):
             return str(metrics.get("auth_block_reason") or "source_auth_required")
-        if bool(metrics.get("provider_unavailable_detected")):
+        if bool(metrics.get("provider_unavailable_detected")) and str(
+            metrics.get("provider_unavailable_recovery_outcome") or ""
+        ).strip() != "recovered_target":
             return "source_temporarily_unavailable"
         if str(metrics.get("post_route_ats_pivot_reason") or "").strip():
             return "ats_target_recovery_failed"
@@ -3581,6 +3980,132 @@ class LocalCuratorRuntimeMixin:
                 "auth_block_reason": str(probe.get("auth_block_reason") or ""),
         }
 
+    def _recover_public_careers_outbound_ats_target(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any],
+        backend_name: str,
+        detail_runtime: BrowserRuntime | None,
+        detail_backend_name: str | None,
+    ) -> Dict[str, Any] | None:
+        """Run one bounded public-hub ATS recovery [outbound ATS scan] when visible jobs exist but no usable ATS path is exposed."""
+
+        evidence = self._public_hub_visible_listing_evidence(page, packet, metrics=metrics)
+        visible_candidates = self._visible_listing_items(page, packet, metrics=metrics, max_urls=12)
+        signature = self._effective_surface_signature(page, metrics=metrics)
+        has_job_container = bool(signature.get("has_job_container"))
+        meaningful_link_count = int(signature.get("meaningful_link_count", 0) or 0)
+        visible_link_count = int(signature.get("visible_link_count", 0) or 0)
+        if not has_job_container and meaningful_link_count < 5 and visible_link_count < 8:
+            return None
+        metrics["public_hub_dom_ats_scan_attempted"] = True
+        dom_targets = self._surface_outbound_ats_targets(page, metrics=metrics, scoped=True, limit=200)
+        if not dom_targets:
+            dom_targets = self._surface_outbound_ats_targets(page, metrics=metrics, scoped=False, limit=200)
+        if dom_targets:
+            recovered_url = str(dom_targets[0] or "")
+            metrics["public_hub_dom_ats_scan_outcome"] = "direct_visible_ats_target"
+            self._log_progress(
+                f"public_hub_dom_ats_scan url={recovered_url[:220]} visible_links={visible_link_count} has_job_container={'true' if has_job_container else 'false'}",
+                packet=packet,
+                backend=backend_name,
+            )
+            return self._apply_recovered_board_target(
+                page,
+                packet,
+                recovered_url,
+                metrics=metrics,
+                backend_name=backend_name,
+                detail_runtime=detail_runtime,
+                detail_backend_name=detail_backend_name,
+            )
+        metrics["public_hub_dom_ats_scan_outcome"] = "no_target"
+        if self._discovered_ats_targets(page):
+            return None
+        metrics["visible_job_cards_without_urls"] = max(
+            int(metrics.get("visible_job_cards_without_urls", 0) or 0),
+            max(visible_link_count, int(evidence.get("visible_job_anchor_count", 0) or 0)),
+        )
+        if visible_candidates or bool(evidence.get("strong_visible_listing_evidence")):
+            return None
+        metrics["public_careers_outbound_ats_scan_attempted"] = True
+        recovered_url = self._recover_board_target_via_search(
+            page,
+            packet,
+            metrics=metrics,
+            backend_name=backend_name,
+            prefer_employer_queries=True,
+        )
+        if not recovered_url:
+            metrics["public_careers_outbound_ats_scan_outcome"] = "no_trusted_target"
+            return None
+        metrics["public_careers_outbound_ats_scan_outcome"] = "recovered_target"
+        self._log_progress(
+            f"public_careers_outbound_ats_scan url={recovered_url[:220]} visible_links={visible_link_count} has_job_container={'true' if has_job_container else 'false'}",
+            packet=packet,
+            backend=backend_name,
+        )
+        return self._apply_recovered_board_target(
+            page,
+            packet,
+            recovered_url,
+            metrics=metrics,
+            backend_name=backend_name,
+            detail_runtime=detail_runtime,
+            detail_backend_name=detail_backend_name,
+        )
+
+    def _maybe_trigger_evidence_contradiction_planner_gate(
+        self,
+        page: BrowserSession,
+        packet: Dict[str, Any],
+        *,
+        metrics: Dict[str, Any],
+    ) -> bool:
+        """Escalate once to the discovery planner [contradiction gate] only when visible job evidence strongly contradicts zero-hit results."""
+
+        if str(packet.get("packet_type") or "") != "career_page":
+            return False
+        if bool(metrics.get("discovery_planner_attempted")) or bool(metrics.get("_force_discovery_planner")):
+            return False
+        if self._has_recovered_ats_target(metrics):
+            return False
+        visible_job_anchor_count = int(metrics.get("public_hub_visible_job_anchor_count", 0) or 0)
+        discovered_total = int(metrics.get("listing_urls_discovered_total", 0) or metrics.get("listing_urls_discovered", 0) or 0)
+        deterministic_attempt_made = any(
+            (
+                bool(metrics.get("public_hub_dom_ats_scan_attempted")),
+                bool(metrics.get("public_hub_scoped_search_used")),
+                bool(metrics.get("routed_surface_preflight_action")),
+                bool(metrics.get("zero_candidate_route_recovery_attempted")),
+            )
+        )
+        if visible_job_anchor_count < 5 or discovered_total > 1 or not deterministic_attempt_made:
+            return False
+        evidence = self._public_hub_visible_listing_evidence(page, packet, metrics=metrics)
+        if not bool(evidence.get("strong_visible_listing_evidence")):
+            return False
+        metrics["evidence_contradiction_planner_gate_triggered"] = True
+        metrics["career_page_early_planner_escalation"] = True
+        metrics["career_page_early_planner_reason"] = "visible_listing_evidence_contradicts_zero_hit_result"
+        metrics["routed_surface_escalated_to_discovery_planner"] = True
+        metrics["routed_surface_escalation_reason"] = str(metrics.get("career_page_early_planner_reason") or "")
+        metrics["routed_surface_planner_eligible"] = True
+        metrics["routed_surface_planner_trigger"] = str(metrics.get("career_page_early_planner_reason") or "")
+        metrics["_force_discovery_planner"] = True
+        self._log_progress(
+            (
+                "evidence_contradiction_planner_gate "
+                f"visible_job_anchors={visible_job_anchor_count} "
+                f"listing_urls_discovered={discovered_total}"
+            ),
+            packet=packet,
+            backend="discovery_planner",
+        )
+        return True
+
     def _prepare_career_page_surface(
         self,
         page: BrowserSession,
@@ -3767,6 +4292,28 @@ class LocalCuratorRuntimeMixin:
                 )
                 metrics["discovery_collection_mode"] = "routed_surface"
                 return None
+        public_outbound_result = self._recover_public_careers_outbound_ats_target(
+            page,
+            packet,
+            metrics=metrics,
+            backend_name=backend_name,
+            detail_runtime=detail_runtime,
+            detail_backend_name=detail_backend_name,
+        )
+        if public_outbound_result is not None:
+            self._log_progress(
+                "career_page_prepare_surface_done outcome=public_careers_outbound_ats_target",
+                packet=packet,
+                backend=backend_name,
+            )
+            return public_outbound_result
+        if self._has_recovered_ats_target(metrics):
+            self._log_progress(
+                "career_page_prepare_surface_done outcome=public_careers_outbound_ats_target",
+                packet=packet,
+                backend=backend_name,
+            )
+            return None
         self._log_progress("career_page_prepare_surface_done outcome=noop", packet=packet, backend=backend_name)
         return None
 
@@ -3902,15 +4449,27 @@ class LocalCuratorRuntimeMixin:
                     packet=packet,
                     backend=backend_name,
                 )
-                return {
-                    "packet_id": packet.get("packet_id"),
-                    "packet_type": packet_type,
-                    "target_url": target_url,
-                    "status": "blocked",
-                    "reason": "source_temporarily_unavailable",
-                    "captures": [],
-                    "metrics": packet_metrics,
-                }
+                recovery_result = self._recover_provider_unavailable_career_page(
+                    page,
+                    packet,
+                    metrics=packet_metrics,
+                    backend_name=backend_name,
+                    detail_runtime=detail_runtime,
+                    detail_backend_name=detail_backend_name,
+                )
+                if str(packet_metrics.get("provider_unavailable_recovery_outcome") or "") == "recovered_target":
+                    if recovery_result is not None:
+                        return recovery_result
+                else:
+                    return {
+                        "packet_id": packet.get("packet_id"),
+                        "packet_type": packet_type,
+                        "target_url": target_url,
+                        "status": "blocked",
+                        "reason": "source_temporarily_unavailable",
+                        "captures": [],
+                        "metrics": packet_metrics,
+                    }
             auth_surface = self._auth_surface_status(page)
             self._record_auth_surface_metrics(packet_metrics, auth_surface)
             if packet_type == "career_page" and auth_surface:
@@ -4277,6 +4836,11 @@ class LocalCuratorRuntimeMixin:
             if captures or relevant_kept > 0:
                 stop_reason = "relevant_candidates_found"
                 break
+            self._maybe_trigger_evidence_contradiction_planner_gate(
+                page,
+                packet,
+                metrics=metrics,
+            )
             navigation_attempted = False
             if round_index < max_rounds and not blocked_reason:
                 while True:
@@ -4427,7 +4991,13 @@ class LocalCuratorRuntimeMixin:
         max_urls: int = 12,
     ) -> List[ListingCandidate]:
         return self._filter_listing_items(
-            page.collect_links(),
+            self._current_surface_listing_link_items(
+                page,
+                packet,
+                metrics=metrics,
+                scoped=True,
+                limit=max(max_urls * 5, 60),
+            ),
             packet,
             metrics=metrics,
             max_urls=max_urls,

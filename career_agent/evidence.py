@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 from __future__ import annotations
 
 import hashlib
@@ -103,7 +120,7 @@ def build_evidence_pack(master_db_path: Path, strategist_config: Dict[str, Any] 
     header = lines[0].strip("# ").strip() if lines else "Candidate"
     contact = next((line for line in lines if "Toronto" in line and "LinkedIn" in line), "")
 
-    context_block = _extract_heading_block(text, "CAREER CONTEXT & STRATEGY [INTERNAL — NOT FOR DISTRIBUTION]")
+    context_block = _extract_heading_block(text, "CAREER CONTEXT AND STRATEGY")
     summary_block = _extract_heading_block(text, "EXECUTIVE SUMMARY LIBRARY")
     skills_block = _extract_heading_block(text, "CORE COMPETENCIES & SKILLS LIBRARY")
     experience_block = _extract_heading_block(text, "PROFESSIONAL EXPERIENCE")

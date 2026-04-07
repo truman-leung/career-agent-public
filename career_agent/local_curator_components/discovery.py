@@ -1,3 +1,20 @@
+# ==============================================================================
+# Copyright (c) 2026 Truman Chi Yau Leung. All rights reserved.
+# PROPRIETARY COMPILATION & ARCHITECTURE NOTICE
+#
+# This file is part of a system governed by the PolyForm Noncommercial 1.0.0
+# License and the project Terms of Service.
+#
+# While the raw syntax may be AI-generated, the architectural compilation,
+# API integrations, and systems design are proprietary.
+#
+# Execution requires an active, authenticated API connection to the backend
+# service. Commercial use (including enterprise integration, revenue
+# generation, or SaaS deployment) is strictly prohibited without a paid
+# commercial agreement.
+#
+# See TERMS_OF_SERVICE.md and LICENSE.md for details.
+# ==============================================================================
 """Internal Curator discovery implementation."""
 
 from __future__ import annotations
@@ -423,7 +440,14 @@ class LocalCuratorDiscoveryMixin:
                 )
                 if people_soft_batch:
                     return people_soft_batch
-        items = self._effective_surface_links(page, metrics=metrics, limit=max(max_urls * 5, 50))
+        html_fallback_used_before = bool(metrics.get("public_hub_html_listing_fallback_used")) if metrics is not None else False
+        items = self._current_surface_listing_link_items(
+            page,
+            packet,
+            metrics=metrics,
+            scoped=False,
+            limit=max(max_urls * 5, 50),
+        )
         if backend_name and metrics is not None:
             self._log_progress(
                 (
@@ -435,6 +459,15 @@ class LocalCuratorDiscoveryMixin:
                 packet=packet,
                 backend=backend_name,
             )
+            if bool(metrics.get("public_hub_html_listing_fallback_used")) and not html_fallback_used_before:
+                self._log_progress(
+                    (
+                        "public_hub_html_listing_fallback "
+                        f"candidate_count={int(metrics.get('public_hub_html_job_anchor_count', 0) or 0)}"
+                    ),
+                    packet=packet,
+                    backend=backend_name,
+                )
         return self._filter_listing_items(
             items,
             packet,
@@ -547,8 +580,9 @@ class LocalCuratorDiscoveryMixin:
         seen_identities: set[str],
     ) -> List[ListingCandidate]:
         return self._filter_listing_items(
-            self._effective_surface_links(
+            self._current_surface_listing_link_items(
                 page,
+                packet,
                 metrics=metrics,
                 scoped=True,
                 limit=max(max_urls_override * 5, 50),
@@ -572,6 +606,12 @@ class LocalCuratorDiscoveryMixin:
         seen_identities: set[str],
     ) -> tuple[List[ListingCandidate], str]:
         self._ensure_peoplesoft_hcm_provider_metrics(page, metrics=metrics)
+        prefer_visible_listing_evidence = self._public_hub_should_prefer_visible_listing_evidence(
+            page,
+            packet,
+            metrics=metrics,
+        )
+        html_fallback_used_before = bool(metrics.get("public_hub_html_listing_fallback_used"))
         if self._looks_like_peoplesoft_hcm_surface(page, metrics=metrics):
             peoplesoft_batch = self._collect_peoplesoft_listing_candidates(
                 page,
@@ -583,7 +623,26 @@ class LocalCuratorDiscoveryMixin:
             )
             if peoplesoft_batch:
                 return peoplesoft_batch, "routed_surface_peoplesoft"
-        if list(self._career_page_navigation_controls(page, metrics=metrics).get("search_inputs") or []):
+        main_batch = self._collect_main_scoped_listing_candidates(
+            page,
+            packet,
+            metrics=metrics,
+            max_urls_override=max_urls_override,
+            seen_urls=seen_urls,
+            seen_identities=seen_identities,
+        )
+        if backend_name and bool(metrics.get("public_hub_html_listing_fallback_used")) and not html_fallback_used_before:
+            self._log_progress(
+                (
+                    "public_hub_html_listing_fallback "
+                    f"candidate_count={int(metrics.get('public_hub_html_job_anchor_count', 0) or 0)}"
+                ),
+                packet=packet,
+                backend=backend_name,
+            )
+        if main_batch:
+            return main_batch, "routed_surface"
+        if not prefer_visible_listing_evidence and list(self._career_page_navigation_controls(page, metrics=metrics).get("search_inputs") or []):
             scoped_search_batch = self._collect_search_scoped_listing_candidates(
                 page,
                 packet,
@@ -594,18 +653,8 @@ class LocalCuratorDiscoveryMixin:
             )
             if scoped_search_batch:
                 return scoped_search_batch, "routed_surface_search"
-        main_batch = self._collect_main_scoped_listing_candidates(
-            page,
-            packet,
-            metrics=metrics,
-            max_urls_override=max_urls_override,
-            seen_urls=seen_urls,
-            seen_identities=seen_identities,
-        )
-        if main_batch:
-            return main_batch, "routed_surface"
         if self._routed_surface_preflight(page, packet, metrics=metrics, backend_name=backend_name):
-            if list(self._career_page_navigation_controls(page, metrics=metrics).get("search_inputs") or []):
+            if not prefer_visible_listing_evidence and list(self._career_page_navigation_controls(page, metrics=metrics).get("search_inputs") or []):
                 scoped_search_batch = self._collect_search_scoped_listing_candidates(
                     page,
                     packet,
@@ -2303,6 +2352,9 @@ class LocalCuratorDiscoveryMixin:
             return False
         if str(metrics.get("routed_surface_preflight_action") or "").strip():
             return False
+        if self._public_hub_should_prefer_visible_listing_evidence(page, packet, metrics=metrics):
+            metrics["public_hub_global_search_suppressed"] = True
+            return False
         self._ensure_peoplesoft_hcm_provider_metrics(page, metrics=metrics)
         before = self._effective_surface_signature(page, metrics=metrics)
         if self._looks_like_peoplesoft_hcm_surface(page, metrics=metrics):
@@ -3298,7 +3350,12 @@ class LocalCuratorDiscoveryMixin:
         return key in exhausted
 
     def _extract_description_candidates(self, page: BrowserSession) -> List[Dict[str, str]]:
-        return page.extract_text_candidates(GENERIC_DESCRIPTION_SELECTORS)
+        """Probe generic description selectors [candidate extraction] while tolerating reduced-capability page doubles."""
+
+        extract_text_candidates = getattr(page, "extract_text_candidates", None)
+        if not callable(extract_text_candidates):
+            return []
+        return extract_text_candidates(GENERIC_DESCRIPTION_SELECTORS)
 
     def _extract_provider_description_candidates(
         self,
@@ -4471,7 +4528,12 @@ class LocalCuratorDiscoveryMixin:
         return ""
 
     def _first_text(self, page: BrowserSession, selectors: List[str]) -> str | None:
-        return page.first_text(selectors, timeout_ms=500)
+        """Return the first matching text [best-effort selector probe] without forcing every lightweight page double to implement it."""
+
+        first_text = getattr(page, "first_text", None)
+        if not callable(first_text):
+            return None
+        return first_text(selectors, timeout_ms=500)
 
     def _external_id_from_url(self, url: str) -> str | None:
         match = re.search(r"/jobs/view/(\d+)", url)
